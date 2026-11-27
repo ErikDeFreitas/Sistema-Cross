@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block titulo %}Assinaturas{% endblock %}
+{% block cabeca %}<meta http-equiv="refresh" content="10">{% endblock %}
+{% block cabecalho %}Assinatura do motorista{% endblock %}
+{% block conteudo %}
+<h1>Toque no seu carregamento</h1>
+{% if lista %}
+<div class="fila">
+  {% for c in lista %}
+  <a class="card" href="/tablet/{{ c.id }}">
+    <span class="placa">{{ c.placa }}</span>
+    <span>{{ c.motorista }}</span>
+    <span class="muted">{{ c.fornecedor }} · {{ c.total_notas }} nota(s)</span>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><p class="vazio" style="font-size:18px">Nenhum carregamento aguardando assinatura.</p></div>
+{% endif %}
+{% endblock %}

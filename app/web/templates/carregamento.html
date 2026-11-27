@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block titulo %}Carregamento {{ c.id|num }}{% endblock %}
+{% block cabecalho %}Consultas{% endblock %}
+{% block conteudo %}
+{% include "_consulta_abas.html" %}
+<div class="botoes" style="justify-content:space-between">
+  <h1 style="margin:0">Carregamento {{ c.id|num }} <span class="tag">{{ c|status_carregamento }}</span></h1>
+  {% if c.status != "CANCELADO" %}<a class="btn" href="/carregamentos/{{ c.id }}/recibo" target="_blank">Ver recibo</a>{% endif %}
+</div>
+<div class="card grade">
+  <div><span class="muted">Fornecedor</span><br><strong>{{ c.fornecedor }}</strong></div>
+  <div><span class="muted">Motorista</span><br><strong>{{ c.motorista }}</strong></div>
+  <div><span class="muted">Placa</span><br><strong class="mono">{{ c.placa }}</strong></div>
+  <div><span class="muted">Aberto / fechado / assinado</span><br>{{ c.aberto_em|data_hora }} · {{ c.fechado_em|data_hora or "—" }} · {{ c.assinado_em|data_hora or "—" }}</div>
+</div>
+{% if c.status == "CANCELADO" %}<div class="aviso erro">Cancelado em {{ c.cancelado_em|data_hora }}: {{ c.cancelado_motivo }}</div>{% endif %}
+<div class="card">
+  <h2>Notas <span class="tag azul">{{ c.notas|length }}</span></h2>
+  {% if c.notas %}
+  <table class="tabela">
+    <tr><th>NF</th><th>Emitente</th><th>Bipada</th><th>Chave</th>{% if usuario["perfil"] == "ADMIN" and c.status == "ASSINADO" %}<th>Estorno</th>{% endif %}</tr>
+    {% for n in c.notas %}
+    <tr>
+      <td><a href="/consulta/notas/{{ n.id }}">{{ n.numero }}</a></td>
+      <td>{{ n|emitente }}</td>
+      <td>{{ n.bipada_em|data_hora }}</td>
+      <td class="mono muted">{{ n.chave|chave }}</td>
+      {% if usuario["perfil"] == "ADMIN" and c.status == "ASSINADO" %}
+      <td>
+        <form method="post" action="/carregamentos/{{ c.id }}/estornar" class="botoes" onsubmit="return confirm('Estornar a NF {{ n.numero }}? Ela volta para Em Cross.')">
+          <input type="hidden" name="nota_id" value="{{ n.id }}">
+          <input type="text" name="motivo" placeholder="Motivo" required style="max-width:200px">
+          <button class="btn pequeno perigo">Estornar</button>
+        </form>
+      </td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="vazio">Sem notas.</p>{% endif %}
+</div>
+{% if c.estornos %}
+<div class="card">
+  <h2>Estornos</h2>
+  <p class="muted">O recibo assinado original não é alterado.</p>
+  <table class="tabela">
+    <tr><th>NF</th><th>Quando</th><th>Por</th><th>Motivo</th></tr>
+    {% for e in c.estornos %}<tr><td>{{ e.numero }}</td><td>{{ e.em|data_hora }}</td><td>{{ e.por_nome }}</td><td>{{ e.motivo }}</td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+{% endblock %}

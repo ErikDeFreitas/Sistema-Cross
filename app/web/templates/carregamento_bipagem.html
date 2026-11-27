@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+{% block titulo %}Carregamento {{ c.id|num }}{% endblock %}
+{% block cabecalho %}Expedição{% endblock %}
+{% block conteudo %}
+<div class="botoes" style="justify-content:space-between">
+  <h1 style="margin:0">Carregamento {{ c.id|num }} <span class="tag">{{ c|status_carregamento }}</span></h1>
+  <a class="btn" href="/expedicao">Voltar</a>
+</div>
+<div class="card grade">
+  <div><span class="muted">Fornecedor</span><br><strong>{{ c.fornecedor }}</strong></div>
+  <div><span class="muted">Motorista</span><br><strong>{{ c.motorista }}</strong></div>
+  <div><span class="muted">Placa</span><br><strong class="mono">{{ c.placa }}</strong></div>
+  <div><span class="muted">Total de notas</span><br><span class="numero-grande" id="total">{{ c.notas|length }}</span></div>
+</div>
+
+{% if c.status == "ABERTO" %}
+<div class="card">
+  <label>Bipe a chave de acesso
+    <input type="text" id="bip" class="bip-campo" autofocus autocomplete="off" inputmode="numeric"
+           data-url="/expedicao/carregamentos/{{ c.id }}/bipar" placeholder="Aguardando leitura...">
+  </label>
+  <div id="bip-msg" class="bip-msg" role="status" aria-live="assertive"></div>
+</div>
+{% endif %}
+
+<div class="card">
+  <table class="tabela" id="lista">
+    <tr><th>NF</th><th>Emitente</th><th>Horário</th>{% if c.status == "ABERTO" %}<th></th>{% endif %}</tr>
+    {% for n in c.notas|reverse %}
+    <tr>
+      <td>{{ n.numero }}</td><td>{{ n|emitente }}</td><td>{{ n.bipada_em|hora }}</td>
+      {% if c.status == "ABERTO" %}
+      <td><form method="post" action="/expedicao/carregamentos/{{ c.id }}/notas/{{ n.id }}/remover" class="inline">
+        <button class="btn pequeno">Remover</button></form></td>
+      {% endif %}
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+
+<div class="card botoes">
+  {% if c.status == "ABERTO" %}
+    <form method="post" action="/expedicao/carregamentos/{{ c.id }}/fechar" class="inline"
+          onsubmit="return confirm('Fechar o carregamento e enviar para assinatura no tablet?')">
+      <button class="btn primario grande">Fechar carregamento</button></form>
+  {% elif c.status == "AGUARDANDO_ASSINATURA" %}
+    <form method="post" action="/expedicao/carregamentos/{{ c.id }}/reabrir" class="inline"><button class="btn">Reabrir</button></form>
+    <a class="btn" href="/carregamentos/{{ c.id }}/recibo" target="_blank">Imprimir recibo</a>
+    <form method="post" action="/expedicao/carregamentos/{{ c.id }}/assinar-papel" enctype="multipart/form-data" class="botoes">
+      <label style="flex-direction:row;align-items:center;gap:8px">Assinado em papel:
+        <input type="file" name="anexo" accept=".jpg,.jpeg,.png,.pdf,image/*" required></label>
+      <button class="btn">Registrar assinatura em papel</button>
+    </form>
+  {% elif c.status == "ASSINADO" %}
+    <a class="btn primario" href="/carregamentos/{{ c.id }}/recibo" target="_blank">Ver recibo</a>
+  {% endif %}
+  {% if c.status in ("ABERTO", "AGUARDANDO_ASSINATURA") %}
+    <form method="post" action="/expedicao/carregamentos/{{ c.id }}/cancelar" class="botoes" style="margin-left:auto"
+          onsubmit="return confirm('Cancelar o carregamento? As notas voltam para Em Cross.')">
+      <input type="text" name="motivo" placeholder="Motivo do cancelamento" required style="width:220px">
+      <button class="btn perigo">Cancelar</button>
+    </form>
+  {% endif %}
+  {% if c.status == "CANCELADO" %}<p class="aviso erro" style="margin:0">Cancelado: {{ c.cancelado_motivo }}</p>{% endif %}
+</div>
+{% endblock %}
+{% block scripts %}{% if c.status == "ABERTO" %}<script src="/static/bip.js"></script>{% endif %}{% endblock %}

@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "cross-dev",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set CROSS_DATA_DIR=dados-dev&& set CROSS_SECRET_KEY=dev-local&& .venv\\Scripts\\python -m uvicorn app.web.main:app_factory --factory --host 127.0.0.1 --port 8000"],
+      "port": 8000
+    }
+  ]
+}

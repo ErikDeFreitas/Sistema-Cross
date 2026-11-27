@@ -1,0 +1,21 @@
+{% if resultados %}
+<div class="card">
+  <h2>Resultado</h2>
+  <div class="botoes">
+    <span class="tag verde">{{ resumo.cadastrada }} cadastradas</span>
+    <span class="tag">{{ resumo.duplicada }} duplicadas</span>
+    <span class="tag azul">{{ resumo.completada }} completadas</span>
+    <span class="tag vermelho">{{ resumo.erro }} com erro</span>
+  </div>
+  <table class="tabela" style="margin-top:12px">
+    <tr><th>Arquivo / chave</th><th>Situação</th><th>Mensagem</th></tr>
+    {% for r in resultados %}
+    <tr>
+      <td class="mono">{{ r.arquivo }}</td>
+      <td><span class="tag {{ {'cadastrada':'verde','completada':'azul','erro':'vermelho'}.get(r.situacao, '') }}">{{ r.situacao }}</span></td>
+      <td>{{ r.mensagem }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+</div>
+{% endif %}

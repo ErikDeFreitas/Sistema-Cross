@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block titulo %}Assinar carregamento {{ c.id|num }}{% endblock %}
+{% block cabecalho %}Assinatura do motorista{% endblock %}
+{% block conteudo %}
+<div class="card grade">
+  <div><span class="muted">Placa</span><br><span class="placa numero-grande mono">{{ c.placa }}</span></div>
+  <div><span class="muted">Motorista</span><br><strong style="font-size:18px">{{ c.motorista }}</strong></div>
+  <div><span class="muted">Fornecedor</span><br><strong style="font-size:18px">{{ c.fornecedor }}</strong></div>
+  <div><span class="muted">Total de notas</span><br><span class="numero-grande">{{ c.notas|length }}</span></div>
+</div>
+<div class="card">
+  <h2>Confira as notas</h2>
+  <table class="tabela" style="font-size:15px">
+    <tr><th>NF</th><th>Emitente</th></tr>
+    {% for n in c.notas %}<tr><td>{{ n.numero }}</td><td>{{ n|emitente }}</td></tr>{% endfor %}
+  </table>
+  <p class="muted">Se a lista estiver errada, não assine: avise a Expedição.</p>
+</div>
+<div class="card">
+  <h2>Assine abaixo com o dedo</h2>
+  <canvas id="quadro" class="quadro-assinatura"></canvas>
+  <div id="ass-msg" class="bip-msg" role="status"></div>
+  <div class="botoes" style="margin-top:12px">
+    <a class="btn grande" href="/tablet">Voltar</a>
+    <button type="button" class="btn grande" id="limpar">Limpar</button>
+    <button type="button" class="btn primario grande" id="confirmar" disabled
+            data-url="/tablet/{{ c.id }}/assinar" data-versao="{{ c.versao }}">Confirmar assinatura</button>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="/static/assinatura.js"></script>{% endblock %}

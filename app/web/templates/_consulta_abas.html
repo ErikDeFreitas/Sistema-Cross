@@ -1,0 +1,5 @@
+<div class="botoes">
+  <a class="btn pequeno {% if caminho == '/consulta/cross' %}primario{% endif %}" href="/consulta/cross">Notas no Cross</a>
+  <a class="btn pequeno {% if caminho.startswith('/consulta/notas') %}primario{% endif %}" href="/consulta/notas">Buscar nota</a>
+  <a class="btn pequeno {% if caminho.startswith('/consulta/carregamentos') %}primario{% endif %}" href="/consulta/carregamentos">Carregamentos</a>
+</div>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block titulo %}NF {{ n.numero }}{% endblock %}
+{% block cabecalho %}Consultas{% endblock %}
+{% block conteudo %}
+{% include "_consulta_abas.html" %}
+<h1>NF {{ n.numero }} <span class="tag {% if n.status == 'EM_CROSS' %}azul{% else %}verde{% endif %}">{{ n.status|status_nota }}</span>
+  {% if n.origem == "CARGA_INICIAL" %}<span class="tag">sem XML</span>{% endif %}</h1>
+<div class="grade">
+  <div class="card">
+    <h2>Nota</h2>
+    <p><span class="muted">Chave</span><br><span class="mono">{{ n.chave|chave }}</span></p>
+    <p><span class="muted">Série</span> {{ n.serie }} · <span class="muted">Emissão</span> {{ n.emissao|data_hora }}</p>
+    <p><span class="muted">Emitente</span><br>{{ n.emit_nome or "—" }} · {{ n.emit_cnpj|cnpj }}</p>
+    <p><span class="muted">Destinatário</span><br>{{ n.dest_nome or "—" }} {% if n.dest_doc %}· {{ n.dest_doc|cnpj }}{% endif %}</p>
+    {% if n.valor_total is not none %}<p><span class="muted">Valor total</span> R$ {{ "%.2f"|format(n.valor_total)|replace(".", ",") }}</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Movimentação</h2>
+    <p><span class="muted">Entrada no Cross</span><br>{{ n.entrada_em|data_hora }}</p>
+    {% if n.carregamento %}
+    <p><span class="muted">Expedida em</span><br>{{ n.bipada_em|data_hora }} ·
+      <a href="/consulta/carregamentos/{{ n.carregamento.id }}">carregamento {{ n.carregamento.id|num }}</a>
+      ({{ n.carregamento.placa }} · {{ n.carregamento.motorista }})</p>
+    {% endif %}
+    {% for e in n.estornos %}
+    <p class="aviso erro">Estornada do carregamento {{ e.carregamento_id|num }} em {{ e.em|data_hora }} por {{ e.por_nome }}: {{ e.motivo }}</p>
+    {% endfor %}
+  </div>
+</div>
+<div class="card">
+  <h2>Itens</h2>
+  {% if n.itens %}
+  <table class="tabela">
+    <tr><th>Código</th><th>Descrição</th><th>Quantidade</th><th>Unid.</th></tr>
+    {% for i in n.itens %}<tr><td class="mono">{{ i.codigo }}</td><td>{{ i.descricao }}</td><td>{{ i.quantidade|round(4)|string|replace(".0", "") }}</td><td>{{ i.unidade }}</td></tr>{% endfor %}
+  </table>
+  {% else %}<p class="vazio">Sem itens (nota lançada sem XML).</p>{% endif %}
+</div>
+{% endblock %}

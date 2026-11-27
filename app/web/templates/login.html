@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Entrar{% endblock %}
+{% block publico %}
+<div class="login-pagina">
+  <form method="post" action="/login" class="card login-card">
+    <div class="botoes" style="justify-content: space-between">
+      <div class="marca" style="margin:0;height:auto">TCM <small>Controle do Cross</small></div>
+      {{ botao_tema() }}
+    </div>
+    <h1>Entrar</h1>
+    {% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+    <label>Usuário <input type="text" name="login" value="{{ login or '' }}" autofocus autocomplete="username" required></label>
+    <label>Senha <input type="password" name="senha" autocomplete="current-password" required></label>
+    <button class="btn primario grande">Entrar</button>
+  </form>
+</div>
+{% endblock %}

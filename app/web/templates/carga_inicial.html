@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}Carga inicial{% endblock %}
+{% block cabecalho %}Admin{% endblock %}
+{% block conteudo %}
+{% include "_admin_abas.html" %}
+<h1>Carga inicial por chave</h1>
+{% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+<form method="post" class="card">
+  <p class="muted">Para notas que já estão no Cross e não têm XML. Cole as chaves de acesso (uma por linha) ou bipe em sequência.
+  A nota entra como <strong>Em Cross</strong> com os dados da própria chave. Se o XML chegar depois pelo Lançar, os dados são completados.</p>
+  <label>Chaves de acesso <textarea name="chaves" rows="10" autofocus></textarea></label>
+  <div class="botoes" style="margin-top:16px"><button class="btn primario">Cadastrar</button></div>
+</form>
+{% include "_resultado.html" %}
+{% endblock %}

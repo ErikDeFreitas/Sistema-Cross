@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block titulo %}Lançar notas{% endblock %}
+{% block cabecalho %}Lançar{% endblock %}
+{% block conteudo %}
+<h1>Lançar notas no Cross</h1>
+{% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+<form method="post" action="/lancar/xml" enctype="multipart/form-data" class="card" id="form-xml">
+  <h2>Enviar XML das notas</h2>
+  <p class="muted">Selecione ou arraste um ou vários arquivos .xml. Cada nota entra como <strong>Em Cross</strong>.</p>
+  <label id="zona" style="border:2px dashed var(--borda);border-radius:12px;padding:32px;text-align:center;cursor:pointer;align-items:center">
+    <span id="zona-texto" style="font-size:14px;color:var(--texto)">Clique aqui ou arraste os arquivos XML</span>
+    <input type="file" name="arquivos" multiple accept=".xml,text/xml,application/xml" style="display:none" id="arquivos">
+  </label>
+  <div class="botoes" style="margin-top:16px"><button class="btn primario">Enviar</button></div>
+</form>
+{% include "_resultado.html" %}
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var zona = document.getElementById("zona"), input = document.getElementById("arquivos"),
+      txt = document.getElementById("zona-texto");
+  function mostrar() { txt.textContent = input.files.length ? input.files.length + " arquivo(s) selecionado(s)" : "Clique aqui ou arraste os arquivos XML"; }
+  input.addEventListener("change", mostrar);
+  ["dragover", "dragenter"].forEach(function (ev) { zona.addEventListener(ev, function (e) { e.preventDefault(); zona.style.borderColor = "var(--azul)"; }); });
+  zona.addEventListener("dragleave", function () { zona.style.borderColor = ""; });
+  zona.addEventListener("drop", function (e) { e.preventDefault(); zona.style.borderColor = ""; input.files = e.dataTransfer.files; mostrar(); });
+})();
+</script>
+{% endblock %}

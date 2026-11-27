@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block titulo %}Expedição{% endblock %}
+{% block cabecalho %}Expedição{% endblock %}
+{% block conteudo %}
+<h1>Expedição</h1>
+{% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+<form method="post" action="/expedicao/carregamentos" class="card">
+  <h2>Abrir carregamento</h2>
+  <div class="campos">
+    <label>Fornecedor <input type="text" name="fornecedor" list="fornecedores" value="{{ form.fornecedor if form else '' }}" required autofocus></label>
+    <label>Motorista <input type="text" name="motorista" value="{{ form.motorista if form else '' }}" required></label>
+    <label>Placa <input type="text" name="placa" value="{{ form.placa if form else '' }}" required style="text-transform:uppercase"></label>
+    <button class="btn primario">Abrir e começar a bipar</button>
+  </div>
+  <datalist id="fornecedores">{% for f in fornecedores %}<option value="{{ f }}">{% endfor %}</datalist>
+</form>
+<div class="grade">
+  {% for titulo, lista in (("Abertos", abertos), ("Aguardando assinatura", aguardando)) %}
+  <div class="card">
+    <h2>{{ titulo }} <span class="tag azul">{{ lista|length }}</span></h2>
+    {% if lista %}
+    <table class="tabela">
+      <tr><th>Nº</th><th>Placa</th><th>Motorista</th><th>Fornecedor</th><th>Notas</th></tr>
+      {% for c in lista %}
+      <tr>
+        <td><a href="/expedicao/carregamentos/{{ c.id }}">{{ c.id|num }}</a></td>
+        <td class="mono">{{ c.placa }}</td><td>{{ c.motorista }}</td><td>{{ c.fornecedor }}</td><td>{{ c.total_notas }}</td>
+      </tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="vazio">Nenhum.</p>{% endif %}
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

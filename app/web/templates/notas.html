@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Buscar nota{% endblock %}
+{% block cabecalho %}Consultas{% endblock %}
+{% block conteudo %}
+{% include "_consulta_abas.html" %}
+<h1>Buscar nota</h1>
+<form method="get" class="card botoes">
+  <input type="search" name="q" value="{{ q }}" placeholder="Número da NF, chave (pode bipar) ou emitente" autofocus style="flex:1">
+  <button class="btn primario">Buscar</button>
+</form>
+{% if q %}
+<div class="card">
+  {% if notas %}
+  <table class="tabela">
+    <tr><th>NF</th><th>Emitente</th><th>Status</th><th>Entrada</th><th>Chave</th></tr>
+    {% for n in notas %}
+    <tr>
+      <td><a href="/consulta/notas/{{ n['id'] }}">{{ n["numero"] }}</a></td>
+      <td>{{ n["emit_nome"] or (n["emit_cnpj"]|cnpj) }}</td>
+      <td><span class="tag {% if n['status'] == 'EM_CROSS' %}azul{% else %}verde{% endif %}">{{ n["status"]|status_nota }}</span></td>
+      <td>{{ n["entrada_em"]|data_hora }}</td>
+      <td class="mono muted">{{ n["chave"]|chave }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="vazio">Nenhuma nota encontrada para "{{ q }}".</p>{% endif %}
+</div>
+{% endif %}
+{% endblock %}
