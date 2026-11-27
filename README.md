@@ -12,12 +12,66 @@ Plano: [docs/superpowers/plans/2026-11-27-controle-cross.md](docs/superpowers/pl
 
 ## Requisitos
 
-- Windows com Python 3.13
-- Uma máquina da rede da TCM sempre ligada (o "servidor")
+- Uma máquina Windows 10/11 da rede da TCM sempre ligada (o "servidor")
 - Leitor de código de barras USB no computador da Expedição (modo teclado, com Enter no fim da leitura)
 - Tablet no Wi-Fi da área da expedição
 
-## Instalação
+## Instalação com o executável (recomendado)
+
+Na máquina que vai ser o servidor **não precisa de Python**: só do `SistemaCross.exe`.
+
+1. Crie uma pasta local, por exemplo `C:\SistemaCross`, e copie o `SistemaCross.exe` para ela.
+   Evite `Arquivos de Programas` (o sistema precisa gravar na própria pasta).
+2. Dê dois cliques no `SistemaCross.exe` uma vez e feche a janela. Ele cria, ao lado do exe:
+   - `cross.ini`: a configuração;
+   - `dados\`: o banco (`cross.sqlite3`), os arquivos e os logs (`dados\logs\servidor.log`).
+3. Abra o `cross.ini` no Bloco de Notas e ajuste:
+   - `pasta_backup`: pasta que recebe as cópias (de preferência outro disco ou uma pasta que o backup
+     da empresa já copia). O backup automático da empresa deve copiar **essa** pasta, não a `dados`.
+   - `porta`: normalmente `8000`.
+   - `pasta_dados` e `chave_secreta` podem ficar como estão.
+4. Abra o **Prompt de Comando como administrador**, entre na pasta e rode:
+   ```
+   cd C:\SistemaCross
+   SistemaCross.exe instalar
+   SistemaCross.exe criar-usuario --login admin --nome "Administrador" --perfil ADMIN
+   ```
+   O `instalar` agenda o sistema para subir junto com o Windows (mesmo sem ninguém logado), agenda o
+   backup às 12:00 e às 19:00 e libera a porta no firewall só para a rede local. Ele já inicia o sistema.
+5. Dê um **IP fixo** para a máquina e acesse `http://<ip-da-maquina>:8000` nos computadores e no tablet.
+6. Na máquina: Energia → Suspender **Nunca**; Windows Update → **Horário ativo** no horário de trabalho.
+
+Outros comandos: `SistemaCross.exe init` (só cria o banco), `SistemaCross.exe backup` (backup na hora),
+`SistemaCross.exe desinstalar` (remove o agendamento e a regra do firewall; os dados ficam).
+
+**Atualizar (pela tela):** entre como Admin → **Admin → Atualização**. Quando houver uma Release
+nova no GitHub, aparece o botão **Atualizar agora**. O sistema:
+1. copia o banco para `dados\antes-da-atualizacao\`;
+2. baixa o `SistemaCross.exe` novo e confere o SHA-256 publicado na Release (se não conferir, nada muda);
+3. reinicia na versão nova (cerca de 1 minuto fora do ar; prefira um horário sem carregamento);
+4. se a versão nova não responder em 90 segundos, **volta sozinho** para a anterior.
+
+Quem faz a troca é o supervisor: o processo que a tarefa agendada inicia e que mantém o sistema no ar
+(se o sistema cair, ele sobe de novo em 5 segundos). O histórico fica em `dados\logs\supervisor.log`.
+A máquina precisa acessar `api.github.com` e `github.com`; o repositório é público, sem senha nem token.
+
+**Atualizar (manual, sem internet):** no Prompt como administrador, `schtasks /End /TN "Sistema Cross"`,
+troque o exe e `schtasks /Run /TN "Sistema Cross"`. O banco e os arquivos não são tocados.
+
+**Observação:** as tarefas rodam como SYSTEM. Se `pasta_backup` for uma pasta de rede, a conta do
+computador precisa ter permissão de escrita nela; se não tiver, use um disco local.
+
+**Publicar uma versão nova** (no computador de desenvolvimento):
+1. Suba o número em `app\versao.py` (ex.: `0.2.0` → `0.2.1`).
+2. `powershell -ExecutionPolicy Bypass -File scripts\gerar_exe.ps1`: roda os testes e grava
+   `dist\SistemaCross.exe` e `dist\SistemaCross.exe.sha256`.
+3. Crie a Release `v<versão>` no GitHub e **anexe os dois arquivos**. Sem eles, a tela de atualização
+   não oferece a versão.
+
+**Repositório público:** nunca versionar `cross.ini` (tem a chave secreta), XMLs ou PDFs de notas reais,
+bancos, logs ou a pasta `dados`. O `.gitignore` já bloqueia esses arquivos.
+
+## Instalação para desenvolvimento (com Python 3.13)
 
 ```powershell
 python -m venv .venv

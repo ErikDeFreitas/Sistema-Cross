@@ -11,3 +11,7 @@ backup/
 *.pdf
 *.png
 .claude/
+build/
+dist/
+*.spec
+*.exe

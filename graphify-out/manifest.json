@@ -30,16 +30,16 @@
     "semantic_hash": "50c25528b7b43ac447e793d9734e137c"
   },
   "app/cli.py": {
-    "mtime": 1795786807.711075,
-    "seen": 1795788419.6201642,
-    "ast_hash": "18290ed5cb586ef6765f2ba94563576e",
-    "semantic_hash": "18290ed5cb586ef6765f2ba94563576e"
+    "mtime": 1795791233.314489,
+    "seen": 1795791638.4083986,
+    "ast_hash": "a7a3033beccd92033d928bf2a241a425",
+    "semantic_hash": ""
   },
   "app/config.py": {
-    "mtime": 1795786836.157397,
-    "seen": 1795788419.6201663,
-    "ast_hash": "bbee0745a95cae047ee089bd53dc929c",
-    "semantic_hash": "bbee0745a95cae047ee089bd53dc929c"
+    "mtime": 1795791196.660605,
+    "seen": 1795791638.408404,
+    "ast_hash": "b482ca92d62e6f0070cffa7d32ea430c",
+    "semantic_hash": ""
   },
   "app/db.py": {
     "mtime": 1795787976.5302277,
@@ -270,10 +270,10 @@
     "semantic_hash": "cbb725d9a0843eb1ae6d0e8d85a81b16"
   },
   "README.md": {
-    "mtime": 1795788100.2656095,
-    "seen": 1795788419.6202352,
-    "ast_hash": "96b58ab7acb7d4801fc63ceb6f5c3788",
-    "semantic_hash": "96b58ab7acb7d4801fc63ceb6f5c3788"
+    "mtime": 1795791567.4866626,
+    "seen": 1795791638.4086213,
+    "ast_hash": "7b98e752e053edd4543bffbb6082aa59",
+    "semantic_hash": ""
   },
   "app/web/templates/_admin_abas.html": {
     "mtime": 1795787134.4383101,
@@ -400,5 +400,35 @@
     "seen": 1795788419.62027,
     "ast_hash": "6d8c2af773886a383d2031d916394ab1",
     "semantic_hash": "6d8c2af773886a383d2031d916394ab1"
+  },
+  "app/executavel.py": {
+    "mtime": 1795791252.2643435,
+    "seen": 1795791638.4084187,
+    "ast_hash": "37acb1c49a62c0b2b0ac6d83928d6304",
+    "semantic_hash": ""
+  },
+  "scripts/gerar_exe.ps1": {
+    "mtime": 1795791346.2202656,
+    "seen": 1795791638.408566,
+    "ast_hash": "d6c5c0bed98135d8a539456d9eea4589",
+    "semantic_hash": ""
+  },
+  "tests/test_config_ini.py": {
+    "mtime": 1795791196.9581861,
+    "seen": 1795791638.4085915,
+    "ast_hash": "2ac0d2e85a61a645734e093921af4508",
+    "semantic_hash": ""
+  },
+  "tests/test_executavel.py": {
+    "mtime": 1795791223.3997555,
+    "seen": 1795791638.4085941,
+    "ast_hash": "34738ea89cdfd98d6ffebd8ef049bce6",
+    "semantic_hash": ""
+  },
+  "CLAUDE.md": {
+    "mtime": 1795788430.1935315,
+    "seen": 1795791638.4086182,
+    "ast_hash": "67d88e9d0760c3ba54c75dfd9551c1c5",
+    "semantic_hash": ""
   }
 }

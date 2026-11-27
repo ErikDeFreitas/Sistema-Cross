@@ -1,7 +1,10 @@
-"""Admin: carga inicial, usuários e estorno."""
+"""Admin: carga inicial, usuários, estorno e atualização do sistema."""
+from datetime import datetime
+
 from fastapi import APIRouter, Depends, Form, Request
 from fastapi.responses import RedirectResponse
 
+from app import atualizacao as A
 from app import carregamentos as C
 from app import usuarios as U
 from app.erros import ErroNegocio
@@ -10,6 +13,7 @@ from app.web.auth import exigir
 from app.web.deps import get_conn
 from app.web.render import avisar, render
 from app.web.rotas_lancar import resumo
+from app.versao import VERSAO
 
 router = APIRouter()
 so_admin = exigir()
@@ -74,3 +78,43 @@ def estornar(request: Request, cid: int, nota_id: int = Form(...), motivo: str =
     except ErroNegocio as e:
         avisar(request, str(e), "erro")
     return RedirectResponse(f"/consulta/carregamentos/{cid}", status_code=303)
+
+
+SO_NO_EXE = "A atualização automática só funciona no SistemaCross.exe instalado na máquina do sistema."
+
+
+def _ultima(atualizador):
+    if atualizador is None:
+        return None
+    with atualizador.cliente() as cliente:
+        return A.buscar_ultima(cliente)
+
+
+@router.get("/admin/atualizacao")
+def atualizacao(request: Request, u=Depends(so_admin)):
+    atualizador = request.app.state.atualizador
+    ultima = _ultima(atualizador)
+    return render(request, "atualizacao.html", u, versao=VERSAO, ultima=ultima, no_exe=atualizador is not None,
+                  tem_nova=bool(ultima and A.e_mais_nova(ultima.versao, VERSAO)), so_no_exe=SO_NO_EXE)
+
+
+@router.post("/admin/atualizacao")
+def atualizar(request: Request, u=Depends(so_admin)):
+    atualizador = request.app.state.atualizador
+    if atualizador is None:
+        avisar(request, SO_NO_EXE, "erro")
+        return RedirectResponse("/admin/atualizacao", status_code=303)
+    cfg = request.app.state.config
+    try:
+        with atualizador.cliente() as cliente:
+            ultima = A.buscar_ultima(cliente)
+            if not ultima or not A.e_mais_nova(ultima.versao, VERSAO):
+                avisar(request, "O sistema já está na versão mais recente.")
+                return RedirectResponse("/admin/atualizacao", status_code=303)
+            A.copiar_banco(cfg.db_path, cfg.data_dir / "antes-da-atualizacao", datetime.now())
+            A.baixar(cliente, ultima, atualizador.exe.with_name(A.NOME_NOVO))
+    except ErroNegocio as e:
+        avisar(request, e.mensagem, "erro")
+        return RedirectResponse("/admin/atualizacao", status_code=303)
+    atualizador.sair()
+    return render(request, "atualizando.html", u, nova=ultima.versao)

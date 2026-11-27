@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block titulo %}Atualizando{% endblock %}
+{% block cabecalho %}Admin{% endblock %}
+{% block conteudo %}
+<h1>Atualizando para a versão {{ nova }}</h1>
+<div class="card">
+  <p id="estado" class="bip-msg">Atualizando... a página volta sozinha em cerca de 1 minuto.</p>
+  <p class="muted">Não feche esta página. O banco já foi copiado para dados\antes-da-atualizacao.</p>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  var nova = {{ nova|tojson }}, inicio = Date.now(), estado = document.getElementById("estado");
+  function verificar() {
+    fetch("/saude", { cache: "no-store" }).then(function (r) { return r.json(); }).then(function (r) {
+      if (r.versao === nova) {
+        estado.className = "bip-msg ok"; estado.textContent = "Atualizado para a versão " + nova + ".";
+        setTimeout(function () { location.href = "/admin/atualizacao"; }, 1500);
+      } else if (Date.now() - inicio > 150000) {
+        estado.className = "bip-msg erro";
+        estado.textContent = "A versão nova não subiu; o sistema voltou para a versão " + r.versao + ".";
+      } else { setTimeout(verificar, 3000); }
+    }).catch(function () { setTimeout(verificar, 3000); });
+  }
+  setTimeout(verificar, 5000);
+})();
+</script>
+{% endblock %}

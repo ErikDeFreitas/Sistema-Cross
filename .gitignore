@@ -6,3 +6,13 @@ dados*/
 *.sqlite3
 *.sqlite3-*
 .superpowers/
+build/
+dist/
+*.spec
+
+# Dados sensíveis: configuração com chave secreta, notas reais, recibos, logs
+cross.ini
+*.xml
+*.pdf
+*.log
+*.exe

@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block titulo %}Atualização{% endblock %}
+{% block cabecalho %}Admin{% endblock %}
+{% block conteudo %}
+{% include "_admin_abas.html" %}
+<h1>Atualização do sistema</h1>
+<div class="card">
+  <p>Versão instalada: <strong>{{ versao }}</strong></p>
+  {% if not no_exe %}
+    <p class="muted">{{ so_no_exe }}</p>
+  {% elif ultima is none %}
+    <p class="muted">Não foi possível consultar o GitHub agora (sem internet ou nenhuma versão publicada com o executável).</p>
+  {% elif tem_nova %}
+    <div class="aviso ok">Versão nova disponível: <strong>{{ ultima.versao }}</strong></div>
+    {% if ultima.notas %}
+    <h2 style="margin-top:16px">O que mudou</h2>
+    <pre style="white-space:pre-wrap;font-family:inherit;margin:0">{{ ultima.notas }}</pre>
+    {% endif %}
+    <p class="muted" style="margin-top:16px">
+      Antes de trocar, o sistema faz uma cópia do banco. Durante a troca (cerca de 1 minuto) ninguém
+      consegue usar o sistema; prefira um horário sem carregamento. Se a versão nova não subir,
+      o sistema volta sozinho para a versão atual.
+    </p>
+    <form method="post" action="/admin/atualizacao"
+          onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='Baixando...'">
+      <button class="btn primario">Atualizar agora</button>
+    </form>
+  {% else %}
+    <p>O sistema já está na versão mais recente.</p>
+  {% endif %}
+</div>
+{% endblock %}

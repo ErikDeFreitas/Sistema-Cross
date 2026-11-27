@@ -18,17 +18,17 @@ def _conn(cfg: Config):
     return c
 
 
-def main(argv=None) -> int:
-    p = argparse.ArgumentParser(prog="python -m app.cli")
+def main(argv=None, cfg: Config | None = None, prog: str = "python -m app.cli") -> int:
+    p = argparse.ArgumentParser(prog=prog)
     sub = p.add_subparsers(dest="cmd", required=True)
     sub.add_parser("init", help="cria pastas e banco")
     cu = sub.add_parser("criar-usuario", help="cria um usuário")
     cu.add_argument("--login", required=True)
     cu.add_argument("--nome", required=True)
     cu.add_argument("--perfil", required=True, choices=PERFIS)
-    sub.add_parser("backup", help="copia banco e arquivos para CROSS_BACKUP_DIR")
+    sub.add_parser("backup", help="copia banco e arquivos para a pasta de backup")
     args = p.parse_args(argv)
-    cfg = Config.do_ambiente()
+    cfg = cfg or Config.do_ambiente()
 
     if args.cmd == "init":
         _conn(cfg).close()
@@ -46,7 +46,7 @@ def main(argv=None) -> int:
         print(f"Usuário {args.login} criado ({args.perfil}).")
     elif args.cmd == "backup":
         if not cfg.backup_dir:
-            print("Defina CROSS_BACKUP_DIR para fazer backup.", file=sys.stderr)
+            print("Configure a pasta de backup (pasta_backup no cross.ini ou CROSS_BACKUP_DIR).", file=sys.stderr)
             return 1
         from app.backup import fazer_backup
 
