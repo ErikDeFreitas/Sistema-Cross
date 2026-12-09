@@ -37,7 +37,9 @@ Na máquina que vai ser o servidor **não precisa de Python**: só do `SistemaCr
    SistemaCross.exe criar-usuario --login admin --nome "Administrador" --perfil ADMIN
    ```
    O `instalar` agenda o sistema para subir junto com o Windows (mesmo sem ninguém logado), agenda o
-   backup às 12:00 e às 19:00 e libera a porta no firewall só para a rede local. Ele já inicia o sistema.
+   backup uma vez por dia, às 02:00 (a máquina precisa estar ligada nesse horário), e libera a porta no
+   firewall só para a rede local. Ele já inicia o sistema. Se uma versão antiga tinha agendado o backup às
+   12:00 e às 19:00, rodar `instalar` de novo apaga essas tarefas.
 5. Dê um **IP fixo** para a máquina e acesse `http://<ip-da-maquina>:8000` nos computadores e no tablet.
 6. Na máquina: Energia → Suspender **Nunca**; Windows Update → **Horário ativo** no horário de trabalho.
 
@@ -110,6 +112,11 @@ Para gerar a chave: `.venv\Scripts\python -c "import secrets; print(secrets.toke
 Depois, entre como Admin e crie os demais usuários pela tela **Admin → Usuários**.
 Perfis: `LANCAR` (Gate), `EXPEDICAO`, `TABLET` (tablet do motorista) e `ADMIN`.
 
+**Senhas:** a senha que o Admin define (ao criar ou ao redefinir pela tela) é provisória: no primeiro acesso
+o usuário é levado à tela **Trocar minha senha** e só segue depois de definir uma senha nova (mínimo de 6
+caracteres). O perfil Tablet, que é um login compartilhado, fica de fora dessa regra e não vê o botão
+"Trocar minha senha"; a senha dele é trocada pelo Admin. Quem esquecer a senha pede ao Admin uma provisória.
+
 **Carga inicial:** as notas que já estão no Cross no primeiro dia entram por **Lançar**, se houver XML,
 ou por **Admin → Carga inicial**, colando as chaves.
 
@@ -127,18 +134,19 @@ ou por **Admin → Carga inicial**, colando as chaves.
 
 ## Backup
 
-Rode duas vezes por dia, às 12:00 e às 19:00, pelo Agendador de Tarefas:
+Rode uma vez por dia, às 02:00, pelo Agendador de Tarefas:
 
 ```powershell
-schtasks /Create /TN "Sistema Cross - Backup 12h" /SC DAILY /ST 12:00 /TR "cmd /c cd /d C:\caminho\Sistema-Cross && .venv\Scripts\python -m app.cli backup"
-schtasks /Create /TN "Sistema Cross - Backup 19h" /SC DAILY /ST 19:00 /TR "cmd /c cd /d C:\caminho\Sistema-Cross && .venv\Scripts\python -m app.cli backup"
+schtasks /Create /TN "Sistema Cross - Backup 02h" /SC DAILY /ST 02:00 /TR "cmd /c cd /d C:\caminho\Sistema-Cross && .venv\Scripts\python -m app.cli backup"
 ```
 
-Cada execução grava `banco\cross-AAAAMMDD-HHMMSS.sqlite3`, mantendo as 30 cópias mais novas, e copia
-os arquivos novos (XMLs, assinaturas, recibos, anexos) para `CROSS_BACKUP_DIR\arquivos`.
+Cada execução grava `banco\cross-AAAAMMDD-HHMMSS.sqlite3` e copia os arquivos (XMLs, assinaturas, recibos,
+anexos) para `CROSS_BACKUP_DIR\arquivos`. A pasta de backup guarda **só os últimos 7 dias**: em 09/12 saem
+as cópias do banco e os arquivos de 01/12. No sistema (pasta de dados) nada é apagado.
 
 **Restaurar:** pare o sistema, copie o `.sqlite3` mais recente do backup para `CROSS_DATA_DIR\cross.sqlite3`
-e a pasta `arquivos` do backup para `CROSS_DATA_DIR\arquivos`. Depois, inicie o sistema de novo.
+e a pasta `arquivos` do backup para dentro de `CROSS_DATA_DIR\arquivos`, sem apagar o que já está lá (o
+backup só tem os arquivos da última semana). Depois, inicie o sistema de novo.
 
 ## Testes
 

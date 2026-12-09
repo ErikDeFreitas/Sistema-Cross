@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block titulo %}Exclusões{% endblock %}
+{% block cabecalho %}Admin{% endblock %}
+{% block conteudo %}
+{% include "_admin_abas.html" %}
+<h1>Notas excluídas</h1>
+<div class="card">
+  {% if lista %}
+  <table class="tabela">
+    <tr><th>Data/hora</th><th>NF</th><th>Chave</th><th>Emitente</th><th>Entrada</th><th>Excluída por</th><th>Motivo</th></tr>
+    {% for x in lista %}
+    <tr>
+      <td>{{ x.em|data_hora }}</td>
+      <td>{{ x.numero }}</td>
+      <td class="mono muted">{{ x.chave|chave }}</td>
+      <td>{{ x|emitente }}</td>
+      <td>{{ x.entrada_em|data_hora }}</td>
+      <td>{{ x.por_nome }}</td>
+      <td>{{ x.motivo }}{% if x.estornos %}<br><span class="muted">Estornos antes: {{ x.estornos }}</span>{% endif %}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="vazio">Nenhuma nota excluída.</p>{% endif %}
+</div>
+{% endblock %}

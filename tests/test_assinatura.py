@@ -105,3 +105,16 @@ def test_recibo_para_imprimir(conn, fechado):
 
     pdf = C.recibo_para_imprimir(conn, fechado)
     assert "Assinatura do motorista:" in PdfReader(io.BytesIO(pdf)).pages[0].extract_text()
+
+
+def test_excluir_nota_ja_estornada(conn, armazem, ids, fechado):
+    from app.notas import excluir_nota, listar_exclusoes
+
+    C.assinar_tablet(conn, armazem, fechado, png_assinatura(), T)
+    nid = C.obter(conn, fechado)["notas"][0]["id"]
+    C.estornar(conn, fechado, nid, "Nota devolvida", ids["admin"], T)
+    excluir_nota(conn, nid, "Cliente cancelou", ids["admin"], T)
+    assert conn.execute("SELECT COUNT(*) FROM estornos WHERE nota_id=?", (nid,)).fetchone()[0] == 0
+    [r] = listar_exclusoes(conn)
+    assert "Nota devolvida" in r["estornos"] and r["motivo"] == "Cliente cancelou"
+    assert C.obter(conn, fechado)["status"] == "ASSINADO"

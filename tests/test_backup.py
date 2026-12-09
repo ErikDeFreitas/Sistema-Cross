@@ -29,25 +29,57 @@ def test_backup_copia_banco_consistente(tmp_path):
     c.close()
 
 
-def test_backup_retencao(tmp_path):
+def test_backup_mantem_so_7_dias_de_copias_do_banco(tmp_path):
     db, arq, c = preparar(tmp_path)
-    base = datetime(2026, 11, 1, 12, 0)
-    for i in range(32):
-        fazer_backup(db, arq, tmp_path / "od", base + timedelta(hours=i), reter=30)
+    for dia in range(20, 31):
+        fazer_backup(db, arq, tmp_path / "od", datetime(2026, 11, dia, 2, 0))
+    for dia in range(1, 10):
+        fazer_backup(db, arq, tmp_path / "od", datetime(2026, 12, dia, 2, 0))
     nomes = sorted(p.name for p in (tmp_path / "od" / "banco").iterdir())
-    assert len(nomes) == 30 and nomes[0] == "cross-20261101-140000.sqlite3"
+    # Em 09/12 sai a cópia de 01/12; ficam de 02/12 a 09/12.
+    assert nomes[0] == "cross-20261202-020000.sqlite3"
+    assert nomes[-1] == "cross-20261209-020000.sqlite3"
+    assert len(nomes) == 8
     c.close()
+
+
+def _idade(arquivo, agora, dias):
+    t = (agora - timedelta(days=dias)).timestamp()
+    os.utime(arquivo, (t, t))
 
 
 def test_backup_copia_arquivos_novos(tmp_path):
     db, arq, c = preparar(tmp_path)
-    fazer_backup(db, arq, tmp_path / "od", datetime(2026, 11, 27, 12, 0))
-    antigo = tmp_path / "od/arquivos/xml/2026/11/a.xml"
-    os.utime(antigo, (1_000_000, 1_000_000))
+    agora = datetime(2026, 12, 9, 2, 0)
+    _idade(arq / "xml/2026/11/a.xml", agora, 1)
+    fazer_backup(db, arq, tmp_path / "od", agora)
+    copia_a = tmp_path / "od/arquivos/xml/2026/11/a.xml"
+    marca = copia_a.stat().st_mtime
     (arq / "xml/2026/11/b.xml").write_bytes(b"b")
-    fazer_backup(db, arq, tmp_path / "od", datetime(2026, 11, 27, 19, 0))
+    _idade(arq / "xml/2026/11/b.xml", agora, 0)
+    fazer_backup(db, arq, tmp_path / "od", agora + timedelta(hours=1))
     assert (tmp_path / "od/arquivos/xml/2026/11/b.xml").read_bytes() == b"b"
-    assert antigo.stat().st_mtime == 1_000_000
+    assert copia_a.stat().st_mtime == marca
+    c.close()
+
+
+def test_backup_mantem_so_7_dias_de_arquivos(tmp_path):
+    db, arq, c = preparar(tmp_path)
+    agora = datetime(2026, 12, 9, 2, 0)
+    (arq / "xml/2026/12").mkdir(parents=True)
+    velho, novo = arq / "xml/2026/11/a.xml", arq / "xml/2026/12/n.xml"
+    novo.write_bytes(b"n")
+    _idade(velho, agora, 3)
+    _idade(novo, agora, 3)
+    fazer_backup(db, arq, tmp_path / "od", agora - timedelta(days=5))
+    assert (tmp_path / "od/arquivos/xml/2026/11/a.xml").exists()
+
+    _idade(velho, agora, 9)  # 30/11: passou de uma semana
+    _idade(tmp_path / "od/arquivos/xml/2026/11/a.xml", agora, 9)
+    fazer_backup(db, arq, tmp_path / "od", agora)
+    assert not (tmp_path / "od/arquivos/xml/2026/11").exists()
+    assert (tmp_path / "od/arquivos/xml/2026/12/n.xml").read_bytes() == b"n"
+    assert velho.exists()  # no sistema o arquivo continua
     c.close()
 
 

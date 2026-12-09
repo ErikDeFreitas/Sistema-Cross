@@ -24,6 +24,11 @@ MENU = [
 ]
 
 INICIO = {"LANCAR": "/lancar", "EXPEDICAO": "/expedicao", "TABLET": "/tablet", "ADMIN": "/expedicao"}
+MINHA_SENHA = "/minha-senha"
+
+
+def destino_apos_login(u) -> str:
+    return MINHA_SENHA if u["trocar_senha"] else INICIO[u["perfil"]]
 
 
 def menu_para(perfil: str) -> list[tuple[str, str]]:
@@ -38,6 +43,8 @@ def usuario_atual(request: Request, conn=Depends(get_conn)):
     if u is None:
         request.session.clear()
         raise Redirecionar("/login")
+    if u["trocar_senha"] and request.url.path != MINHA_SENHA:
+        raise Redirecionar(MINHA_SENHA)
     return u
 
 

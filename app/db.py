@@ -9,7 +9,8 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nome TEXT NOT NULL,
   senha_hash TEXT NOT NULL,
   perfil TEXT NOT NULL CHECK (perfil IN ('LANCAR','EXPEDICAO','TABLET','ADMIN')),
-  ativo INTEGER NOT NULL DEFAULT 1
+  ativo INTEGER NOT NULL DEFAULT 1,
+  trocar_senha INTEGER NOT NULL DEFAULT 0
 );
 CREATE TABLE IF NOT EXISTS carregamentos (
   id INTEGER PRIMARY KEY,
@@ -70,6 +71,22 @@ CREATE TABLE IF NOT EXISTS estornos (
   por INTEGER NOT NULL REFERENCES usuarios(id),
   em TEXT NOT NULL
 );
+-- Notas Em Cross excluídas pelo Admin: a nota sai de `notas`, o registro fica aqui.
+CREATE TABLE IF NOT EXISTS notas_excluidas (
+  id INTEGER PRIMARY KEY,
+  nota_id INTEGER NOT NULL,
+  chave TEXT NOT NULL,
+  numero INTEGER,
+  serie INTEGER,
+  emit_cnpj TEXT,
+  emit_nome TEXT,
+  origem TEXT,
+  entrada_em TEXT,
+  estornos TEXT NOT NULL DEFAULT '',
+  motivo TEXT NOT NULL,
+  por INTEGER NOT NULL REFERENCES usuarios(id),
+  em TEXT NOT NULL
+);
 """
 
 
@@ -87,4 +104,6 @@ def criar_schema(conn: sqlite3.Connection) -> None:
     colunas = {r[1] for r in conn.execute("PRAGMA table_info(carregamentos)")}
     if "versao" not in colunas:
         conn.execute("ALTER TABLE carregamentos ADD COLUMN versao INTEGER NOT NULL DEFAULT 0")
+    if "trocar_senha" not in {r[1] for r in conn.execute("PRAGMA table_info(usuarios)")}:
+        conn.execute("ALTER TABLE usuarios ADD COLUMN trocar_senha INTEGER NOT NULL DEFAULT 0")
     conn.commit()

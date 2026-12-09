@@ -30,6 +30,7 @@
       <div><strong>{% block cabecalho %}{% endblock %}</strong></div>
       <div class="acoes">
         <span class="usuario">{{ usuario["nome"] }} · {{ rotulo_perfil }}</span>
+        {% if usuario["perfil"] != "TABLET" %}<a href="/minha-senha" class="btn pequeno">Trocar minha senha</a>{% endif %}
         {{ botao_tema() }}
         <form method="post" action="/sair" class="inline"><button class="btn pequeno">Sair</button></form>
       </div>

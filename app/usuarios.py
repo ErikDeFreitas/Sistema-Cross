@@ -9,6 +9,12 @@ from app.erros import ErroNegocio
 PERFIS = ("LANCAR", "EXPEDICAO", "TABLET", "ADMIN")
 ROTULO_PERFIL = {"LANCAR": "Lançar", "EXPEDICAO": "Expedição", "TABLET": "Tablet", "ADMIN": "Admin"}
 _N, _R, _P = 2**14, 8, 1
+SENHA_MINIMA = 6
+
+
+def _troca_pendente(perfil: str, provisoria: bool) -> int:
+    """Senha definida pelo Admin é provisória; o Tablet (login compartilhado) fica de fora."""
+    return 1 if provisoria and perfil != "TABLET" else 0
 
 
 def hash_senha(senha: str) -> str:
@@ -28,7 +34,8 @@ def conferir_senha(senha: str, hash_: str) -> bool:
     return hmac.compare_digest(h.hex(), h_hex)
 
 
-def criar_usuario(conn: sqlite3.Connection, login: str, nome: str, senha: str, perfil: str) -> int:
+def criar_usuario(conn: sqlite3.Connection, login: str, nome: str, senha: str, perfil: str,
+                  provisoria: bool = False) -> int:
     login, nome = (login or "").strip(), (nome or "").strip()
     if perfil not in PERFIS:
         raise ErroNegocio("Perfil inválido.")
@@ -38,8 +45,8 @@ def criar_usuario(conn: sqlite3.Connection, login: str, nome: str, senha: str, p
         raise ErroNegocio("Login já existe.")
     with conn:
         cur = conn.execute(
-            "INSERT INTO usuarios (login, nome, senha_hash, perfil) VALUES (?,?,?,?)",
-            (login, nome, hash_senha(senha), perfil),
+            "INSERT INTO usuarios (login, nome, senha_hash, perfil, trocar_senha) VALUES (?,?,?,?,?)",
+            (login, nome, hash_senha(senha), perfil, _troca_pendente(perfil, provisoria)),
         )
     return cur.lastrowid
 
@@ -56,7 +63,7 @@ def obter_usuario(conn: sqlite3.Connection, usuario_id: int) -> sqlite3.Row | No
 
 
 def listar_usuarios(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    return conn.execute("SELECT id, login, nome, perfil, ativo FROM usuarios ORDER BY nome").fetchall()
+    return conn.execute("SELECT id, login, nome, perfil, ativo, trocar_senha FROM usuarios ORDER BY nome").fetchall()
 
 
 def definir_ativo(conn: sqlite3.Connection, usuario_id: int, ativo: bool) -> None:
@@ -64,8 +71,28 @@ def definir_ativo(conn: sqlite3.Connection, usuario_id: int, ativo: bool) -> Non
         conn.execute("UPDATE usuarios SET ativo=? WHERE id=?", (1 if ativo else 0, usuario_id))
 
 
-def alterar_senha(conn: sqlite3.Connection, usuario_id: int, nova: str) -> None:
+def alterar_senha(conn: sqlite3.Connection, usuario_id: int, nova: str, provisoria: bool = False) -> None:
     if not nova:
         raise ErroNegocio("Informe a nova senha.")
+    u = conn.execute("SELECT perfil FROM usuarios WHERE id=?", (usuario_id,)).fetchone()
+    if u is None:
+        raise ErroNegocio("Usuário não encontrado.")
     with conn:
-        conn.execute("UPDATE usuarios SET senha_hash=? WHERE id=?", (hash_senha(nova), usuario_id))
+        conn.execute("UPDATE usuarios SET senha_hash=?, trocar_senha=? WHERE id=?",
+                     (hash_senha(nova), _troca_pendente(u["perfil"], provisoria), usuario_id))
+
+
+def trocar_propria_senha(conn: sqlite3.Connection, usuario_id: int, atual: str, nova: str, repetir: str) -> None:
+    """O próprio usuário troca a senha; limpa a troca pendente."""
+    u = conn.execute("SELECT senha_hash FROM usuarios WHERE id=?", (usuario_id,)).fetchone()
+    if u is None or not conferir_senha(atual or "", u["senha_hash"]):
+        raise ErroNegocio("Senha atual incorreta.")
+    nova = nova or ""
+    if len(nova) < SENHA_MINIMA:
+        raise ErroNegocio(f"A senha nova precisa ter pelo menos {SENHA_MINIMA} caracteres.")
+    if nova != (repetir or ""):
+        raise ErroNegocio("As senhas novas não conferem.")
+    if nova == atual:
+        raise ErroNegocio("A senha nova precisa ser diferente da atual.")
+    with conn:
+        conn.execute("UPDATE usuarios SET senha_hash=?, trocar_senha=0 WHERE id=?", (hash_senha(nova), usuario_id))

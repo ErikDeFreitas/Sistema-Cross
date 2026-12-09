@@ -36,4 +36,12 @@
   </table>
   {% else %}<p class="vazio">Sem itens (nota lançada sem XML).</p>{% endif %}
 </div>
+{% if usuario["perfil"] == "ADMIN" and n.status == "EM_CROSS" %}
+<form method="post" action="/notas/{{ n.id }}/excluir" class="card botoes"
+      onsubmit="return confirm('Excluir a NF {{ n.numero }}? Não tem volta.')">
+  <h2 style="margin:0">Excluir nota</h2>
+  <input type="text" name="motivo" placeholder="Motivo" required style="flex:1">
+  <button class="btn perigo">Excluir</button>
+</form>
+{% endif %}
 {% endblock %}

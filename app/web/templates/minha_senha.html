@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block titulo %}Minha senha{% endblock %}
+{% block cabecalho %}Minha senha{% endblock %}
+{% block conteudo %}
+<h1>Trocar minha senha</h1>
+{% if usuario["trocar_senha"] %}
+<div class="aviso">Defina uma senha nova para continuar. A senha que você recebeu é provisória.</div>
+{% endif %}
+{% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+<form method="post" action="/minha-senha" class="card" style="max-width:480px">
+  <label>Senha atual <input type="password" name="atual" required autofocus autocomplete="current-password"></label>
+  <label>Senha nova <small>(pelo menos 6 caracteres)</small>
+    <input type="password" name="nova" required minlength="6" autocomplete="new-password"></label>
+  <label>Repita a senha nova <input type="password" name="repetir" required minlength="6" autocomplete="new-password"></label>
+  <div class="botoes"><button class="btn primario">Salvar senha nova</button></div>
+</form>
+{% endblock %}

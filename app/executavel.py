@@ -25,7 +25,9 @@ from app.config import ARQUIVO_INI, Config
 
 TAREFA = "Sistema Cross"
 TAREFA_BACKUP = "Sistema Cross - Backup {hora}h"
-HORARIOS_BACKUP = ("12:00", "19:00")
+HORARIOS_BACKUP = ("02:00",)
+# Horários de versões anteriores: a instalação apaga essas tarefas para não rodar backup a mais.
+HORARIOS_BACKUP_ANTIGOS = ("12:00", "19:00")
 REGRA_FIREWALL = "Sistema Cross"
 
 
@@ -46,6 +48,8 @@ def _e_admin() -> bool:
 def comandos_instalar(exe: Path, cfg: Config) -> list[list[str]]:
     cmds = [["schtasks", "/Create", "/F", "/TN", TAREFA, "/SC", "ONSTART", "/RU", "SYSTEM", "/RL", "HIGHEST",
              "/TR", f'"{exe}" servir']]
+    for hora in HORARIOS_BACKUP_ANTIGOS:
+        cmds.append(["schtasks", "/Delete", "/F", "/TN", TAREFA_BACKUP.format(hora=hora[:2])])
     if cfg.backup_dir:
         for hora in HORARIOS_BACKUP:
             cmds.append(["schtasks", "/Create", "/F", "/TN", TAREFA_BACKUP.format(hora=hora[:2]), "/SC", "DAILY",
@@ -59,7 +63,7 @@ def comandos_instalar(exe: Path, cfg: Config) -> list[list[str]]:
 
 def comandos_desinstalar() -> list[list[str]]:
     cmds = [["schtasks", "/End", "/TN", TAREFA], ["schtasks", "/Delete", "/F", "/TN", TAREFA]]
-    for hora in HORARIOS_BACKUP:
+    for hora in HORARIOS_BACKUP + HORARIOS_BACKUP_ANTIGOS:
         cmds.append(["schtasks", "/Delete", "/F", "/TN", TAREFA_BACKUP.format(hora=hora[:2])])
     cmds.append(["netsh", "advfirewall", "firewall", "delete", "rule", f"name={REGRA_FIREWALL}"])
     return cmds
@@ -85,7 +89,7 @@ def _instalar(cfg: Config, desinstalar: bool) -> int:
         _executar(comandos_desinstalar(), tolerar=("/End", "/Delete", "delete"))
         print("Agendamento e regra do firewall removidos. O banco e os arquivos continuam na pasta de dados.")
         return 0
-    rc = _executar(comandos_instalar(exe, cfg), tolerar=("delete",))
+    rc = _executar(comandos_instalar(exe, cfg), tolerar=("delete", "/Delete"))
     if rc == 0:
         print(f"Instalado. O sistema sobe junto com o Windows na porta {cfg.porta}.")
         if not cfg.backup_dir:

@@ -1,4 +1,5 @@
-"""Cadastro de notas (XML e carga inicial) e consultas."""
+"""Cadastro de notas (XML e carga inicial), consultas e exclusão."""
+import logging
 import sqlite3
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -9,6 +10,8 @@ from app.chave import dados_da_chave, normalizar_chave, validar_chave
 from app.erros import ErroNegocio
 from app.nfe_xml import NotaXML, parse_nfe
 from app.relogio import agora_iso, de_iso
+
+log = logging.getLogger(__name__)
 
 Situacao = Literal["cadastrada", "duplicada", "completada", "erro"]
 
@@ -104,7 +107,7 @@ def _filtro(busca: str) -> tuple[str, list]:
     if digitos and len(digitos) == 44:
         conds.append("chave = ?")
         params.append(digitos)
-    if busca.isdigit():
+    if busca.isdigit() and len(busca) <= 9:  # número da NF tem até 9 dígitos; a chave bipada tem 44
         conds.append("numero = ?")
         params.append(int(busca))
     return " AND (" + " OR ".join(conds) + ")", params
@@ -149,3 +152,39 @@ def obter_nota(conn: sqlite3.Connection, nota_id: int) -> dict | None:
         "SELECT e.*, u.nome AS por_nome FROM estornos e JOIN usuarios u ON u.id=e.por WHERE nota_id=? ORDER BY e.id",
         (nota_id,))]
     return d
+
+
+def excluir_nota(conn: sqlite3.Connection, nota_id: int, motivo: str, usuario_id: int,
+                 agora: datetime | None = None) -> sqlite3.Row:
+    """Admin: tira do sistema uma nota Em Cross e guarda o registro em notas_excluidas."""
+    motivo = (motivo or "").strip()
+    if not motivo:
+        raise ErroNegocio("Informe o motivo.")
+    with conn:
+        n = conn.execute("SELECT * FROM notas WHERE id=?", (nota_id,)).fetchone()
+        if n is None:
+            raise ErroNegocio("Nota não encontrada.")
+        if n["status"] != "EM_CROSS":
+            raise ErroNegocio("Só dá para excluir nota Em Cross. Se ela foi expedida, estorne antes.")
+        estornos = "; ".join(
+            f"carregamento {e['carregamento_id']} em {e['em']} por {e['por_nome']}: {e['motivo']}"
+            for e in conn.execute(
+                "SELECT e.*, u.nome AS por_nome FROM estornos e JOIN usuarios u ON u.id=e.por"
+                " WHERE e.nota_id=? ORDER BY e.id", (nota_id,)))
+        conn.execute(
+            "INSERT INTO notas_excluidas (nota_id, chave, numero, serie, emit_cnpj, emit_nome, origem, entrada_em,"
+            " estornos, motivo, por, em) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
+            (nota_id, n["chave"], n["numero"], n["serie"], n["emit_cnpj"], n["emit_nome"], n["origem"],
+             n["entrada_em"], estornos, motivo, usuario_id, agora_iso(agora)))
+        conn.execute("DELETE FROM estornos WHERE nota_id=?", (nota_id,))
+        # Só apaga se ainda estiver Em Cross: se alguém bipou nesse meio-tempo, desfaz tudo.
+        if conn.execute("DELETE FROM notas WHERE id=? AND status='EM_CROSS'", (nota_id,)).rowcount != 1:
+            raise ErroNegocio("Só dá para excluir nota Em Cross. Se ela foi expedida, estorne antes.")
+    log.info("Nota excluída: NF %s chave %s por usuário %s. Motivo: %s", n["numero"], n["chave"], usuario_id, motivo)
+    return n
+
+
+def listar_exclusoes(conn: sqlite3.Connection) -> list[dict]:
+    return [dict(r) for r in conn.execute(
+        "SELECT x.*, u.nome AS por_nome FROM notas_excluidas x JOIN usuarios u ON u.id=x.por"
+        " ORDER BY x.em DESC, x.id DESC")]

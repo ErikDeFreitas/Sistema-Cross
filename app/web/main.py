@@ -10,11 +10,12 @@ from app.armazem import Armazem
 from app.atualizacao import Atualizador
 from app.config import Config
 from app.db import conectar, criar_schema
-from app.usuarios import autenticar
+from app.erros import ErroNegocio
+from app.usuarios import autenticar, trocar_propria_senha
 from app.versao import VERSAO
-from app.web.auth import INICIO, Redirecionar, SemPermissao, usuario_atual
+from app.web.auth import INICIO, MINHA_SENHA, Redirecionar, SemPermissao, destino_apos_login, usuario_atual
 from app.web.deps import get_conn
-from app.web.render import render
+from app.web.render import avisar, render
 
 STATIC = Path(__file__).parent / "static"
 
@@ -57,6 +58,20 @@ def create_app(config: Config, atualizador: Atualizador | None = None) -> FastAP
             return render(request, "login.html", erro="Usuário ou senha inválidos.", login=login)
         request.session.clear()
         request.session["uid"] = u["id"]
+        return RedirectResponse(destino_apos_login(u), status_code=303)
+
+    @app.get(MINHA_SENHA)
+    def minha_senha_form(request: Request, u=Depends(usuario_atual)):
+        return render(request, "minha_senha.html", u)
+
+    @app.post(MINHA_SENHA)
+    def minha_senha(request: Request, atual: str = Form(""), nova: str = Form(""), repetir: str = Form(""),
+                    u=Depends(usuario_atual), conn=Depends(get_conn)):
+        try:
+            trocar_propria_senha(conn, u["id"], atual, nova, repetir)
+        except ErroNegocio as e:
+            return render(request, "minha_senha.html", u, erro=str(e))
+        avisar(request, "Senha alterada.")
         return RedirectResponse(INICIO[u["perfil"]], status_code=303)
 
     @app.post("/sair")

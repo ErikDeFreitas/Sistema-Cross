@@ -118,3 +118,33 @@ def test_carregamentos_filtro_data(web):
     c = web.login("LANCAR")
     assert "ABC1D23" in c.get("/consulta/carregamentos?data=2026-11-27").text
     assert "ABC1D23" not in c.get("/consulta/carregamentos?data=2026-01-01").text
+
+
+def test_excluir_nota_pela_web(web):
+    cadastrar(web, 1, nome_emit="ALFA EMB")
+    nid = web.conn.execute("SELECT id FROM notas WHERE numero=1").fetchone()[0]
+    admin = web.login("ADMIN")
+    assert f"/notas/{nid}/excluir" in admin.get(f"/consulta/notas/{nid}").text
+    assert f"/notas/{nid}/excluir" not in web.login("LANCAR").get(f"/consulta/notas/{nid}").text
+    assert web.login("EXPEDICAO").post(f"/notas/{nid}/excluir", data={"motivo": "x"}).status_code == 403
+    r = admin.post(f"/notas/{nid}/excluir", data={"motivo": "Lançada em duplicidade"})
+    assert r.status_code == 200 and str(r.url).endswith("/consulta/cross") and "NF 1 excluída." in r.text
+    assert "ALFA EMB" not in r.text
+    r = admin.get("/admin/exclusoes")
+    assert "Lançada em duplicidade" in r.text and "ALFA EMB" in r.text and "Admin" in r.text
+
+
+def test_excluir_pela_web_erro_volta_para_nota(web):
+    cadastrar(web, 2)
+    nid = web.conn.execute("SELECT id FROM notas WHERE numero=2").fetchone()[0]
+    admin = web.login("ADMIN")
+    r = admin.post(f"/notas/{nid}/excluir", data={"motivo": " "})
+    assert str(r.url).endswith(f"/consulta/notas/{nid}") and "Informe o motivo." in r.text
+    r = admin.post("/notas/999/excluir", data={"motivo": "x"})
+    assert r.status_code == 200 and "Nota não encontrada." in r.text
+
+
+def test_nota_expedida_nao_mostra_excluir(web):
+    cid = carregamento_fechado(web, 3)
+    nid = C.obter(web.conn, cid)["notas"][0]["id"]
+    assert f"/notas/{nid}/excluir" not in web.login("ADMIN").get(f"/consulta/notas/{nid}").text

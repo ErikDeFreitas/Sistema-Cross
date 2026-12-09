@@ -73,11 +73,19 @@ def test_comandos_instalar_com_backup():
     assert servidor[servidor.index("/RU") + 1] == "SYSTEM"
     assert servidor[servidor.index("/TR") + 1] == f'"{EXE}" servir'
     backups = [c for c in cmds if "DAILY" in c]
-    assert sorted(c[c.index("/ST") + 1] for c in backups) == ["12:00", "19:00"]
+    assert [c[c.index("/ST") + 1] for c in backups] == ["02:00"]
+    apagadas = [c[c.index("/TN") + 1] for c in cmds if "/Delete" in c]
+    assert "Sistema Cross - Backup 12h" in apagadas and "Sistema Cross - Backup 19h" in apagadas
     assert all(c[c.index("/TR") + 1] == f'"{EXE}" backup' for c in backups)
     regra = next(t for t in texto if "advfirewall" in t and " add " in t)
     assert "localport=8123" in regra and "remoteip=localsubnet" in regra
     assert any("/Run" in c for c in cmds)
+
+
+def test_desinstalar_remove_backup_novo_e_antigos():
+    apagadas = [c[c.index("/TN") + 1] for c in E.comandos_desinstalar() if "/Delete" in c]
+    for hora in ("02", "12", "19"):
+        assert f"Sistema Cross - Backup {hora}h" in apagadas
 
 
 def test_comandos_instalar_sem_backup_nao_agenda_backup():

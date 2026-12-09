@@ -1,6 +1,10 @@
 from datetime import date, datetime
 
-from app.notas import buscar_notas, cadastrar_xmls, carga_inicial, listar_em_cross, obter_nota
+import pytest
+
+from app.erros import ErroNegocio
+from app.notas import (buscar_notas, cadastrar_xmls, carga_inicial, excluir_nota, listar_em_cross, listar_exclusoes,
+                       obter_nota)
 from tests.conftest import BILLION_LAUGHS, fazer_xml_nfe, montar_chave
 
 T = datetime(2026, 11, 27, 9, 0)
@@ -86,6 +90,16 @@ def test_busca_por_numero_chave_emitente(conn, armazem, ids):
     assert [n["numero"] for n in buscar_notas(conn, c1[:20] + " " + c1[20:])] == [1]
 
 
+def test_busca_pela_chave_bipada(conn, armazem, ids):
+    """O leitor manda só os 44 dígitos; não pode virar número de NF (estoura o INTEGER do SQLite)."""
+    c1, x1 = fazer_xml_nfe(numero=1, nome_emit="ALFA")
+    _, x2 = fazer_xml_nfe(numero=2, nome_emit="BETA")
+    cadastrar_xmls(conn, armazem, [("1.xml", x1), ("2.xml", x2)], ids["lancar"], T)
+    assert [n["numero"] for n in listar_em_cross(conn, date(2026, 11, 27), c1)] == [1]
+    assert [n["numero"] for n in buscar_notas(conn, c1)] == [1]
+    assert buscar_notas(conn, "9" * 30) == []
+
+
 def test_obter_nota_com_itens(conn, armazem, ids):
     _, xml = fazer_xml_nfe(itens=(("A", "a", 1.0, "UN"), ("B", "b", 2.0, "UN")))
     cadastrar_xmls(conn, armazem, [("a.xml", xml)], ids["lancar"], T)
@@ -93,3 +107,45 @@ def test_obter_nota_com_itens(conn, armazem, ids):
     n = obter_nota(conn, nid)
     assert [i["codigo"] for i in n["itens"]] == ["A", "B"] and n["carregamento"] is None and n["estornos"] == []
     assert obter_nota(conn, 999) is None
+
+
+def _uma_nota(conn, armazem, ids, numero=1):
+    chave, xml = fazer_xml_nfe(numero=numero, nome_emit="ALFA", itens=(("A", "a", 1.0, "UN"),))
+    cadastrar_xmls(conn, armazem, [(f"{numero}.xml", xml)], ids["lancar"], T)
+    nid = conn.execute("SELECT id FROM notas WHERE chave=?", (chave,)).fetchone()[0]
+    return nid, chave, xml
+
+
+def test_excluir_nota_em_cross(conn, armazem, ids):
+    nid, chave, xml = _uma_nota(conn, armazem, ids)
+    excluida = excluir_nota(conn, nid, "  Lançada errada ", ids["admin"], T)
+    assert excluida["numero"] == 1
+    assert conn.execute("SELECT COUNT(*) FROM notas").fetchone()[0] == 0
+    assert conn.execute("SELECT COUNT(*) FROM itens").fetchone()[0] == 0
+    [r] = listar_exclusoes(conn)
+    assert (r["chave"], r["numero"], r["emit_nome"], r["motivo"], r["por_nome"]) == (
+        chave, 1, "ALFA", "Lançada errada", "Admin")
+    # A mesma chave pode ser lançada de novo.
+    cadastrar_xmls(conn, armazem, [("1.xml", xml)], ids["lancar"], T)
+    assert conn.execute("SELECT status FROM notas WHERE chave=?", (chave,)).fetchone()[0] == "EM_CROSS"
+
+
+def test_excluir_exige_motivo(conn, armazem, ids):
+    nid, _, _ = _uma_nota(conn, armazem, ids)
+    with pytest.raises(ErroNegocio, match="Informe o motivo."):
+        excluir_nota(conn, nid, "  ", ids["admin"], T)
+    assert obter_nota(conn, nid) is not None and listar_exclusoes(conn) == []
+
+
+def test_excluir_so_em_cross(conn, armazem, ids):
+    nid, _, _ = _uma_nota(conn, armazem, ids)
+    conn.execute("UPDATE notas SET status='EXPEDIDO' WHERE id=?", (nid,))
+    conn.commit()
+    with pytest.raises(ErroNegocio, match="Só dá para excluir nota Em Cross. Se ela foi expedida, estorne antes."):
+        excluir_nota(conn, nid, "x", ids["admin"], T)
+    assert obter_nota(conn, nid) is not None
+
+
+def test_excluir_inexistente(conn, ids):
+    with pytest.raises(ErroNegocio, match="Nota não encontrada."):
+        excluir_nota(conn, 999, "x", ids["admin"], T)
