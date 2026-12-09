@@ -69,16 +69,27 @@ def armazem(tmp_path):
 
 
 SENHA_TESTE = "senha-teste"
+# Fornecedores fictícios que os testes usam ao abrir carregamento (a abertura exige fornecedor cadastrado).
+FORNECEDORES_TESTE = ("EMBALA SUL", "F", "FORN X", "FORNECEDOR X", "A", "B", "ALFA", "BETA", "ALFA EMB")
+
+
+def cadastrar_fornecedores_teste(conn):
+    from app.fornecedores import cadastrar
+
+    for nome in FORNECEDORES_TESTE:
+        cadastrar(conn, nome, None)
 
 
 @pytest.fixture
 def ids(conn):
     from app.usuarios import criar_usuario
 
-    return {
+    ids = {
         p.lower(): criar_usuario(conn, p.lower(), p.title(), SENHA_TESTE, p)
         for p in ("LANCAR", "EXPEDICAO", "TABLET", "ADMIN")
     }
+    cadastrar_fornecedores_teste(conn)
+    return ids
 
 
 @pytest.fixture
@@ -132,6 +143,7 @@ def web(tmp_path):
     w.conn = conectar(cfg.db_path)
     w.ids = {p.lower(): criar_usuario(w.conn, p.lower(), p.title(), SENHA_TESTE, p)
              for p in ("LANCAR", "EXPEDICAO", "TABLET", "ADMIN")}
+    cadastrar_fornecedores_teste(w.conn)
 
     def login(perfil: str):
         c = TestClient(app)

@@ -122,3 +122,7 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--a
   .sidebar { flex-direction: row; flex-wrap: wrap; border-right: 0; border-bottom: 1px solid var(--borda); }
   .marca { height: auto; margin: 0 var(--e3) 0 0; }
 }
+.ordenavel th button { all: unset; cursor: pointer; }
+.ordenavel th button:hover, .ordenavel th button:focus-visible { color: var(--texto); text-decoration: underline; }
+.ordenavel th[aria-sort="ascending"] button::after { content: " \25B2"; }
+.ordenavel th[aria-sort="descending"] button::after { content: " \25BC"; }

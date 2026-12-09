@@ -10,11 +10,21 @@ CREATE TABLE IF NOT EXISTS usuarios (
   senha_hash TEXT NOT NULL,
   perfil TEXT NOT NULL CHECK (perfil IN ('LANCAR','EXPEDICAO','TABLET','ADMIN')),
   ativo INTEGER NOT NULL DEFAULT 1,
-  trocar_senha INTEGER NOT NULL DEFAULT 0
+  trocar_senha INTEGER NOT NULL DEFAULT 0,
+  principal INTEGER NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS fornecedores (
+  id INTEGER PRIMARY KEY,
+  nome TEXT NOT NULL,
+  nome_chave TEXT UNIQUE NOT NULL,
+  ativo INTEGER NOT NULL DEFAULT 1,
+  criado_em TEXT NOT NULL,
+  criado_por INTEGER REFERENCES usuarios(id)
 );
 CREATE TABLE IF NOT EXISTS carregamentos (
   id INTEGER PRIMARY KEY,
   fornecedor TEXT NOT NULL,
+  fornecedor_id INTEGER REFERENCES fornecedores(id),
   motorista TEXT NOT NULL,
   placa TEXT NOT NULL,
   status TEXT NOT NULL CHECK (status IN ('ABERTO','AGUARDANDO_ASSINATURA','ASSINADO','CANCELADO')),
@@ -104,6 +114,17 @@ def criar_schema(conn: sqlite3.Connection) -> None:
     colunas = {r[1] for r in conn.execute("PRAGMA table_info(carregamentos)")}
     if "versao" not in colunas:
         conn.execute("ALTER TABLE carregamentos ADD COLUMN versao INTEGER NOT NULL DEFAULT 0")
+    if "fornecedor_id" not in colunas:
+        from app.fornecedores import migrar_carregamentos
+
+        conn.execute("ALTER TABLE carregamentos ADD COLUMN fornecedor_id INTEGER REFERENCES fornecedores(id)")
+        migrar_carregamentos(conn)
     if "trocar_senha" not in {r[1] for r in conn.execute("PRAGMA table_info(usuarios)")}:
         conn.execute("ALTER TABLE usuarios ADD COLUMN trocar_senha INTEGER NOT NULL DEFAULT 0")
+    if "principal" not in {r[1] for r in conn.execute("PRAGMA table_info(usuarios)")}:
+        conn.execute("ALTER TABLE usuarios ADD COLUMN principal INTEGER NOT NULL DEFAULT 0")
+    if conn.execute("SELECT 1 FROM usuarios WHERE principal=1").fetchone() is None:
+        # Admin principal = o Admin mais antigo (o criado na instalação), mesmo que alguém o tenha desativado.
+        conn.execute("UPDATE usuarios SET principal=1, ativo=1"
+                     " WHERE id=(SELECT MIN(id) FROM usuarios WHERE perfil='ADMIN')")
     conn.commit()

@@ -5,22 +5,31 @@
 {% include "_consulta_abas.html" %}
 <div class="botoes" style="justify-content:space-between">
   <h1 style="margin:0">Notas no Cross <span class="tag azul">{{ notas|length }}</span></h1>
-  <form method="get" class="botoes"><input type="search" name="q" value="{{ q }}" placeholder="NF, chave ou emitente" style="width:280px"><button class="btn">Buscar</button></form>
+  <form method="get" class="botoes"><input type="search" name="q" value="{{ q }}" placeholder="NF, chave, emitente ou destinatário" style="width:280px"><button class="btn">Buscar</button></form>
 </div>
 <div class="card">
   {% if notas %}
-  <table class="tabela">
-    <tr><th>NF</th><th>Emitente</th><th>Entrada</th><th>Parada há</th><th></th></tr>
+  <table class="tabela ordenavel">
+    <thead><tr>
+      <th data-tipo="numero"><button type="button">NF</button></th>
+      <th data-tipo="texto"><button type="button">Destinatário</button></th>
+      <th data-tipo="texto" aria-sort="ascending"><button type="button">Entrada</button></th>
+      <th data-tipo="numero"><button type="button">Parada há</button></th>
+      <th data-tipo="texto"><button type="button">Chave</button></th>
+    </tr></thead>
+    <tbody>
     {% for n in notas %}
     <tr>
-      <td><a href="/consulta/notas/{{ n.id }}">{{ n.numero }}</a></td>
-      <td>{{ n|emitente }} {% if n.origem == "CARGA_INICIAL" %}<span class="tag">sem XML</span>{% endif %}</td>
-      <td>{{ n.entrada_em|data_hora }}</td>
-      <td><span class="tag {% if n.dias_parada >= 15 %}vermelho{% elif n.dias_parada >= 7 %}azul{% endif %}">{{ n.dias_parada }} dias</span></td>
-      <td class="mono muted">{{ n.chave|chave }}</td>
+      <td data-ordem="{{ n.numero }}"><a href="/consulta/notas/{{ n.id }}">{{ n.numero }}</a></td>
+      <td data-ordem="{{ n|destinatario }}">{{ n|destinatario }} {% if n.origem == "CARGA_INICIAL" %}<span class="tag">sem XML</span>{% endif %}</td>
+      <td data-ordem="{{ n.entrada_em }}">{{ n.entrada_em|data_hora }}</td>
+      <td data-ordem="{{ n.dias_parada }}"><span class="tag {% if n.dias_parada >= 15 %}vermelho{% elif n.dias_parada >= 7 %}azul{% endif %}">{{ n.dias_parada }} dias</span></td>
+      <td class="mono muted" data-ordem="{{ n.chave }}">{{ n.chave|chave }}</td>
     </tr>
     {% endfor %}
+    </tbody>
   </table>
   {% else %}<p class="vazio">Nenhuma nota no Cross{% if q %} para "{{ q }}"{% endif %}.</p>{% endif %}
 </div>
 {% endblock %}
+{% block scripts %}<script src="/static/ordenar.js"></script>{% endblock %}

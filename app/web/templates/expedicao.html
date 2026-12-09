@@ -4,6 +4,29 @@
 {% block conteudo %}
 <h1>Expedição</h1>
 {% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+{% if ok %}<div class="aviso ok">{{ ok }}</div>{% endif %}
+{% if parecidos %}
+<div class="card">
+  <h2>Você quis dizer:</h2>
+  <div class="botoes">
+    {% for p in parecidos %}
+    <form method="post" action="/expedicao/fornecedores" class="inline">
+      <input type="hidden" name="fornecedor" value="{{ p['nome'] }}">
+      <input type="hidden" name="motorista" value="{{ form.motorista }}">
+      <input type="hidden" name="placa" value="{{ form.placa }}">
+      <button class="btn">{{ p["nome"] }}</button>
+    </form>
+    {% endfor %}
+    <form method="post" action="/expedicao/fornecedores" class="inline">
+      <input type="hidden" name="fornecedor" value="{{ form.fornecedor }}">
+      <input type="hidden" name="motorista" value="{{ form.motorista }}">
+      <input type="hidden" name="placa" value="{{ form.placa }}">
+      <input type="hidden" name="confirmar" value="1">
+      <button class="btn primario">É um fornecedor novo: cadastrar "{{ form.fornecedor }}"</button>
+    </form>
+  </div>
+</div>
+{% endif %}
 <form method="post" action="/expedicao/carregamentos" class="card">
   <h2>Abrir carregamento</h2>
   <div class="campos">
@@ -12,6 +35,8 @@
     <label>Placa <input type="text" name="placa" value="{{ form.placa if form else '' }}" required style="text-transform:uppercase"></label>
     <button class="btn primario">Abrir e começar a bipar</button>
   </div>
+  <p class="muted">Escolha o fornecedor na lista. Não achou?
+    <button class="btn pequeno" formaction="/expedicao/fornecedores" formnovalidate>Cadastrar novo fornecedor</button></p>
   <datalist id="fornecedores">{% for f in fornecedores %}<option value="{{ f }}">{% endfor %}</datalist>
 </form>
 <div class="grade">

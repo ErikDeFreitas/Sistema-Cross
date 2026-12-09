@@ -19,7 +19,8 @@ def status_nota(conn, chave):
 def test_abrir_normaliza_placa(conn, ids):
     cid = C.abrir(conn, " Fornecedor X ", " João ", " abc-1d23 ", ids["expedicao"], T)
     c = C.obter(conn, cid)
-    assert c["placa"] == "ABC1D23" and c["fornecedor"] == "Fornecedor X" and c["status"] == "ABERTO"
+    # O nome gravado é o do cadastro ("FORNECEDOR X"), não o texto digitado.
+    assert c["placa"] == "ABC1D23" and c["fornecedor"] == "FORNECEDOR X" and c["status"] == "ABERTO"
 
 
 def test_abrir_campo_vazio(conn, ids):
@@ -133,10 +134,36 @@ def test_cancelar_sem_motivo(conn, ids):
         C.cancelar(conn, cid, "  ", ids["expedicao"], T)
 
 
-def test_listar_e_fornecedores_usados(conn, ids, nota):
+def test_listar(conn, ids, nota):
     abrir(conn, ids, "BETA")
     abrir(conn, ids, "ALFA")
     abrir(conn, ids, "BETA")
-    assert C.fornecedores_usados(conn) == ["ALFA", "BETA"]
     assert len(C.listar(conn, "ABERTO")) == 3 and len(C.listar(conn, busca="alf")) == 1
     assert C.listar(conn)[0]["total_notas"] == 0
+
+
+def test_abrir_exige_fornecedor_cadastrado(conn, ids):
+    with pytest.raises(ErroNegocio, match="Fornecedor não cadastrado. Escolha um da lista ou cadastre um novo."):
+        C.abrir(conn, "NAO EXISTE", "João", "ABC1D23", ids["expedicao"], T)
+    cid = C.abrir(conn, "embala  sul", "João", "ABC1D23", ids["expedicao"], T)
+    c = C.obter(conn, cid)
+    fid = conn.execute("SELECT id FROM fornecedores WHERE nome='EMBALA SUL'").fetchone()[0]
+    assert (c["fornecedor"], c["fornecedor_id"]) == ("EMBALA SUL", fid)
+
+
+def test_abrir_recusa_fornecedor_desativado(conn, ids):
+    from app import fornecedores as F
+
+    F.definir_ativo(conn, F.por_chave(conn, "ALFA")["id"], False)
+    with pytest.raises(ErroNegocio, match="Fornecedor não cadastrado"):
+        C.abrir(conn, "ALFA", "João", "ABC1D23", ids["expedicao"], T)
+
+
+def test_listar_acha_grafias_antigas_pelo_cadastro(conn, ids):
+    from app import fornecedores as F
+
+    fid = F.cadastrar(conn, "M M BEIJA FLOR", None)
+    conn.execute("INSERT INTO carregamentos (fornecedor, fornecedor_id, motorista, placa, status, aberto_em, aberto_por)"
+                 " VALUES ('MM Beijaflor', ?, 'J', 'AAA', 'ABERTO', '2026-11-01T08:00:00', ?)", (fid, ids["expedicao"]))
+    conn.commit()
+    assert [c["fornecedor"] for c in C.listar(conn, busca="beija flor")] == ["MM Beijaflor"]

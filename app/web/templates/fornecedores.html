@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block titulo %}Fornecedores{% endblock %}
+{% block cabecalho %}Admin{% endblock %}
+{% block conteudo %}
+{% include "_admin_abas.html" %}
+<h1>Fornecedores</h1>
+{% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+{% if ok %}<div class="aviso ok">{{ ok }}</div>{% endif %}
+<div class="grade">
+  <form method="post" action="/admin/fornecedores" class="card">
+    <h2>Cadastrar</h2>
+    <div class="campos">
+      <label>Nome <input type="text" name="nome" required></label>
+      <button class="btn primario">Cadastrar</button>
+    </div>
+  </form>
+  <form method="post" action="/admin/fornecedores" class="card">
+    <h2>Colar vários</h2>
+    <label>Um por linha <textarea name="varios" rows="4" required style="width:100%"></textarea></label>
+    <button class="btn">Cadastrar todos</button>
+  </form>
+</div>
+{% if resultados %}
+<div class="card">
+  <h2>Resultado</h2>
+  <table class="tabela">
+    {% for r in resultados %}<tr><td>{{ r.nome }}</td><td><span class="tag {% if r.ok %}verde{% else %}vermelho{% endif %}">{{ r.mensagem }}</span></td></tr>{% endfor %}
+  </table>
+</div>
+{% endif %}
+<div class="card">
+  <form method="get" class="botoes">
+    <input type="search" name="q" value="{{ q }}" placeholder="Buscar fornecedor" style="flex:1">
+    <button class="btn">Buscar</button>
+  </form>
+  {% if lista %}
+  <table class="tabela">
+    <tr><th>Nome</th><th>Situação</th><th>Cadastrado por</th><th>Quando</th><th>Corrigir nome</th><th></th></tr>
+    {% for f in lista %}
+    <tr>
+      <td>{{ f["nome"] }}</td>
+      <td>{% if f["ativo"] %}<span class="tag verde">Ativo</span>{% else %}<span class="tag vermelho">Inativo</span>{% endif %}</td>
+      <td>{{ f["criado_por_nome"] or "Sistema" }}</td>
+      <td>{{ f["criado_em"]|data_hora }}</td>
+      <td>
+        <form method="post" action="/admin/fornecedores/{{ f['id'] }}/nome" class="botoes">
+          <input type="text" name="nome" value="{{ f['nome'] }}" required style="max-width:220px">
+          <button class="btn pequeno">Salvar</button>
+        </form>
+      </td>
+      <td>
+        <form method="post" action="/admin/fornecedores/{{ f['id'] }}/ativo" class="inline">
+          <input type="hidden" name="ativo" value="{{ 0 if f['ativo'] else 1 }}">
+          <button class="btn pequeno {% if f['ativo'] %}perigo{% endif %}">{{ "Desativar" if f["ativo"] else "Reativar" }}</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+  {% else %}<p class="vazio">Nenhum fornecedor{% if q %} para "{{ q }}"{% endif %}.</p>{% endif %}
+</div>
+{% endblock %}

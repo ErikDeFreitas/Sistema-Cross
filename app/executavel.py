@@ -4,6 +4,7 @@ SistemaCross.exe                -> sobe o sistema (cria cross.ini e o banco se f
                                    um supervisor que mantém o sistema no ar e faz as atualizações.
 SistemaCross.exe init           -> só cria o banco
 SistemaCross.exe criar-usuario --login L --nome N --perfil P
+SistemaCross.exe redefinir-senha --login L   -> senha nova (ex.: Admin principal esqueceu)
 SistemaCross.exe backup         -> copia banco e arquivos para a pasta_backup
 SistemaCross.exe instalar       -> (como administrador) agenda tudo e libera o firewall
 SistemaCross.exe desinstalar    -> (como administrador) remove o agendamento e a regra

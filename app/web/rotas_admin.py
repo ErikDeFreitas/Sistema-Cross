@@ -1,11 +1,14 @@
 """Admin: carga inicial, usuários, estorno, exclusão de nota e atualização do sistema."""
-from datetime import datetime
+from datetime import date, datetime, timedelta
+from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import RedirectResponse, Response
 
 from app import atualizacao as A
 from app import carregamentos as C
+from app import exportar as X
+from app import fornecedores as F
 from app import usuarios as U
 from app.erros import ErroNegocio
 from app.notas import carga_inicial, excluir_nota, listar_exclusoes
@@ -33,8 +36,9 @@ def carga(request: Request, chaves: str = Form(""), u=Depends(so_admin), conn=De
 
 
 def _tela_usuarios(request, u, conn, **ctx):
-    return render(request, "usuarios.html", u, lista=U.listar_usuarios(conn), perfis=U.PERFIS,
-                  rotulos=U.ROTULO_PERFIL, **ctx)
+    perfis = U.PERFIS if u["principal"] else tuple(p for p in U.PERFIS if p != "ADMIN")
+    return render(request, "usuarios.html", u, lista=U.listar_usuarios(conn), perfis=perfis,
+                  rotulos=U.ROTULO_PERFIL, pode_gerenciar=U.pode_gerenciar, **ctx)
 
 
 @router.get("/admin/usuarios")
@@ -46,7 +50,7 @@ def usuarios(request: Request, u=Depends(so_admin), conn=Depends(get_conn)):
 def criar(request: Request, login: str = Form(""), nome: str = Form(""), senha: str = Form(""),
           perfil: str = Form(""), u=Depends(so_admin), conn=Depends(get_conn)):
     try:
-        U.criar_usuario(conn, login, nome, senha, perfil, provisoria=True)
+        U.criar_usuario(conn, login, nome, senha, perfil, provisoria=True, por=u)
     except ErroNegocio as e:
         return _tela_usuarios(request, u, conn, erro=str(e), form={"login": login, "nome": nome, "perfil": perfil})
     aviso = "" if perfil == "TABLET" else " No primeiro acesso ele define uma senha nova."
@@ -55,16 +59,17 @@ def criar(request: Request, login: str = Form(""), nome: str = Form(""), senha: 
 
 @router.post("/admin/usuarios/{uid}/ativo")
 def ativo(request: Request, uid: int, ativo: str = Form("1"), u=Depends(so_admin), conn=Depends(get_conn)):
-    if uid == u["id"] and ativo == "0":
-        return _tela_usuarios(request, u, conn, erro="Você não pode desativar o próprio usuário.")
-    U.definir_ativo(conn, uid, ativo == "1")
+    try:
+        U.definir_ativo(conn, uid, ativo == "1", por=u)
+    except ErroNegocio as e:
+        return _tela_usuarios(request, u, conn, erro=str(e))
     return _tela_usuarios(request, u, conn, ok="Usuário atualizado.")
 
 
 @router.post("/admin/usuarios/{uid}/senha")
 def senha(request: Request, uid: int, senha: str = Form(""), u=Depends(so_admin), conn=Depends(get_conn)):
     try:
-        U.alterar_senha(conn, uid, senha, provisoria=uid != u["id"])
+        U.alterar_senha(conn, uid, senha, provisoria=uid != u["id"], por=u)
     except ErroNegocio as e:
         return _tela_usuarios(request, u, conn, erro=str(e))
     msg = "Senha alterada." if uid == u["id"] else "Senha alterada. No próximo acesso o usuário define uma senha nova."
@@ -137,3 +142,78 @@ def atualizar(request: Request, u=Depends(so_admin)):
         return RedirectResponse("/admin/atualizacao", status_code=303)
     atualizador.sair()
     return render(request, "atualizando.html", u, nova=ultima.versao)
+
+
+def _tela_fornecedores(request, u, conn, q: str = "", **ctx):
+    return render(request, "fornecedores.html", u, lista=F.listar(conn, q), q=q, **ctx)
+
+
+@router.get("/admin/fornecedores")
+def fornecedores(request: Request, q: str = "", u=Depends(so_admin), conn=Depends(get_conn)):
+    return _tela_fornecedores(request, u, conn, q)
+
+
+@router.post("/admin/fornecedores")
+def cadastrar_fornecedores(request: Request, nome: str = Form(""), varios: str = Form(""),
+                           u=Depends(so_admin), conn=Depends(get_conn)):
+    if varios.strip():
+        return _tela_fornecedores(request, u, conn, resultados=F.cadastrar_varios(conn, varios, u["id"]))
+    try:
+        F.cadastrar(conn, nome, u["id"])
+    except ErroNegocio as e:
+        return _tela_fornecedores(request, u, conn, erro=str(e))
+    return _tela_fornecedores(request, u, conn, ok=f"Fornecedor {' '.join(nome.split())} cadastrado.")
+
+
+@router.post("/admin/fornecedores/{fid}/nome")
+def renomear_fornecedor(request: Request, fid: int, nome: str = Form(""), u=Depends(so_admin),
+                        conn=Depends(get_conn)):
+    try:
+        F.renomear(conn, fid, nome)
+    except ErroNegocio as e:
+        return _tela_fornecedores(request, u, conn, erro=str(e))
+    return _tela_fornecedores(request, u, conn, ok="Nome corrigido. Vale para os carregamentos novos.")
+
+
+@router.post("/admin/fornecedores/{fid}/ativo")
+def ativo_fornecedor(request: Request, fid: int, ativo: str = Form("1"), u=Depends(so_admin),
+                     conn=Depends(get_conn)):
+    F.definir_ativo(conn, fid, ativo == "1")
+    return _tela_fornecedores(request, u, conn, ok="Fornecedor atualizado.")
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+def _tela_exportar(request, u, de: str = "", ate: str = "", situacao: str = "AMBAS", **ctx):
+    hoje = date.today()
+    if not de:
+        de = hoje.replace(day=1).isoformat()
+    if not ate:
+        proximo_mes = (hoje.replace(day=28) + timedelta(days=4)).replace(day=1)
+        ate = (proximo_mes - timedelta(days=1)).isoformat()
+    return render(request, "exportar.html", u, de=de, ate=ate, situacao=situacao,
+                  situacoes=X.ROTULO_SITUACAO, **ctx)
+
+
+@router.get("/admin/exportar")
+def exportar(request: Request, u=Depends(so_admin)):
+    return _tela_exportar(request, u)
+
+
+@router.get("/admin/exportar/arquivo")
+def exportar_arquivo(request: Request, de: str = "", ate: str = "", situacao: str = "AMBAS",
+                     u=Depends(so_admin), conn=Depends(get_conn)):
+    try:
+        try:
+            d1, d2 = date.fromisoformat(de), date.fromisoformat(ate)
+        except ValueError:
+            raise ErroNegocio("Informe as datas De e Até.")
+        linhas = X.linhas(conn, d1, d2, situacao, date.today())
+    except ErroNegocio as e:
+        return _tela_exportar(request, u, de, ate, situacao, erro=str(e))
+    if not linhas:
+        return _tela_exportar(request, u, de, ate, situacao, erro="Nenhuma nota encontrada no período.")
+    nome = X.nome_arquivo(d1, d2)
+    return Response(X.gerar_xlsx(linhas), media_type=XLSX,
+                    headers={"Content-Disposition": f"attachment; filename=\"export.xlsx\"; filename*=UTF-8''{quote(nome)}"})

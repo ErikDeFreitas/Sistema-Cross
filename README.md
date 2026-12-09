@@ -44,7 +44,23 @@ Na máquina que vai ser o servidor **não precisa de Python**: só do `SistemaCr
 6. Na máquina: Energia → Suspender **Nunca**; Windows Update → **Horário ativo** no horário de trabalho.
 
 Outros comandos: `SistemaCross.exe init` (só cria o banco), `SistemaCross.exe backup` (backup na hora),
-`SistemaCross.exe desinstalar` (remove o agendamento e a regra do firewall; os dados ficam).
+`SistemaCross.exe desinstalar` (remove o agendamento e a regra do firewall; os dados ficam),
+`SistemaCross.exe redefinir-senha --login admin` (senha nova para um usuário, ex.: o Admin principal esqueceu).
+
+**Admin principal:** o primeiro Admin (o criado na instalação) é o principal. Ninguém o desativa nem troca a
+senha dele pela lista de usuários; ele troca a própria em "Trocar minha senha" (ou, na máquina,
+`redefinir-senha`). Só ele cria, desativa/reativa e redefine a senha de outros Admins. Os outros Admins fazem
+todo o resto.
+
+**Fornecedores (Admin → Fornecedores):** cadastro dos fornecedores do carregamento: cadastrar um, colar
+vários (um por linha), corrigir nome (vale para os carregamentos novos) e desativar. Nomes que só diferem por
+espaço, acento, pontuação ou maiúsculas são o mesmo fornecedor. Na Expedição, o fornecedor é escolhido da
+lista; se não existe, o botão **Cadastrar novo fornecedor** mostra os nomes parecidos antes de cadastrar. Na
+primeira vez que esta versão sobe, os fornecedores já usados nos carregamentos viram cadastro sozinhos.
+
+**Exportar (Admin → Exportar):** baixa a "Planilha 3" em Excel, por período e situação: Em Cross (pela data
+de entrada), Expedidas (pela data em que o motorista assinou) ou Ambas. Uma linha por item da nota. Nota
+bipada em carregamento ainda não assinado sai como Em Cross. Notas excluídas pelo Admin não saem.
 
 **Atualizar (pela tela):** entre como Admin → **Admin → Atualização**. Quando houver uma Release
 nova no GitHub, aparece o botão **Atualizar agora**. O sistema:

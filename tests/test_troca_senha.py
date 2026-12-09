@@ -117,10 +117,11 @@ def test_admin_redefine_senha_de_outro_e_ele_troca_no_proximo_login(web):
     assert "Troca pendente" in adm.get("/admin/usuarios").text
 
 
-def test_admin_redefinindo_a_propria_senha_nao_fica_preso(web):
+def test_admin_principal_troca_a_propria_senha_so_em_minha_senha(web):
     adm = web.login("ADMIN")
-    adm.post(f"/admin/usuarios/{web.ids['admin']}/senha", data={"senha": "nova-do-admin"})
-    _, r = _entrar(web, "admin", "nova-do-admin")
+    r = adm.post(f"/admin/usuarios/{web.ids['admin']}/senha", data={"senha": "nova-do-admin"})
+    assert "A senha do Admin principal só é trocada por ele, em Trocar minha senha." in r.text
+    _, r = _entrar(web, "admin", SENHA_TESTE)
     assert r.headers["location"] == "/expedicao"
 
 

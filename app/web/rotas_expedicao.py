@@ -2,7 +2,10 @@
 from fastapi import APIRouter, Body, Depends, Form, HTTPException, Request, UploadFile
 from fastapi.responses import RedirectResponse
 
+import logging
+
 from app import carregamentos as C
+from app import fornecedores as F
 from app.erros import ErroNegocio
 from app.formatos import emitente
 from app.web.auth import exigir
@@ -12,6 +15,7 @@ from app.web.render import avisar, render
 
 router = APIRouter()
 expedicao = exigir("EXPEDICAO")
+log = logging.getLogger(__name__)
 
 
 def _url(cid: int) -> str:
@@ -21,7 +25,7 @@ def _url(cid: int) -> str:
 def _tela_inicial(request, u, conn, **ctx):
     return render(request, "expedicao.html", u, abertos=C.listar(conn, "ABERTO"),
                   aguardando=C.listar(conn, "AGUARDANDO_ASSINATURA"),
-                  fornecedores=C.fornecedores_usados(conn), **ctx)
+                  fornecedores=[f["nome"] for f in F.buscar(conn, "", limite=10_000)], **ctx)
 
 
 @router.get("/expedicao")
@@ -38,6 +42,36 @@ def abrir(request: Request, fornecedor: str = Form(""), motorista: str = Form(""
         return _tela_inicial(request, u, conn, erro=str(e),
                              form={"fornecedor": fornecedor, "motorista": motorista, "placa": placa})
     return RedirectResponse(_url(cid), status_code=303)
+
+
+@router.get("/expedicao/fornecedores")
+def pesquisar_fornecedor(q: str = "", u=Depends(expedicao), conn=Depends(get_conn)):
+    return [{"id": f["id"], "nome": f["nome"]} for f in F.buscar(conn, q)]
+
+
+@router.post("/expedicao/fornecedores")
+def cadastrar_fornecedor(request: Request, fornecedor: str = Form(""), motorista: str = Form(""),
+                         placa: str = Form(""), confirmar: str = Form(""), u=Depends(expedicao),
+                         conn=Depends(get_conn)):
+    """Botão "Cadastrar novo fornecedor" da tela da Expedição; volta com o formulário preenchido."""
+    form = {"fornecedor": fornecedor, "motorista": motorista, "placa": placa}
+    existente = F.por_chave(conn, fornecedor)
+    if existente is not None:
+        form["fornecedor"] = existente["nome"]
+        if existente["ativo"]:
+            return _tela_inicial(request, u, conn, form=form, ok=f"Fornecedor {existente['nome']} já está cadastrado.")
+        F.definir_ativo(conn, existente["id"], True)
+        log.info("Fornecedor %s reativado pela Expedição (usuário %s).", existente["nome"], u["id"])
+        return _tela_inicial(request, u, conn, form=form, ok="Fornecedor estava desativado e foi reativado.")
+    parecidos = F.parecidos(conn, fornecedor)
+    if parecidos and confirmar != "1":
+        return _tela_inicial(request, u, conn, form=form, parecidos=parecidos)
+    try:
+        F.cadastrar(conn, fornecedor, u["id"])
+    except ErroNegocio as e:
+        return _tela_inicial(request, u, conn, form=form, erro=str(e))
+    form["fornecedor"] = F.por_chave(conn, fornecedor)["nome"]
+    return _tela_inicial(request, u, conn, form=form, ok=f"Fornecedor {form['fornecedor']} cadastrado.")
 
 
 @router.get("/expedicao/carregamentos/{cid}")

@@ -1,7 +1,7 @@
 """Filtros Jinja."""
 from app.carregamentos import ROTULO_STATUS
 from app.chave import formatar_chave
-from app.formatos import cnpj, data_hora, emitente
+from app.formatos import cnpj, data_hora, destinatario, emitente
 from app.relogio import de_iso
 
 ROTULO_NOTA = {"EM_CROSS": "Em Cross", "EXPEDIDO": "Expedido"}
@@ -25,6 +25,7 @@ def registrar(env) -> None:
         cnpj=cnpj,
         chave=formatar_chave,
         emitente=emitente,
+        destinatario=destinatario,
         status_nota=lambda s: ROTULO_NOTA.get(s, s),
         status_carregamento=status_carregamento,
         num=lambda n: f"{int(n):04d}",

@@ -50,8 +50,9 @@ def test_carga_inicial_somente_admin(web):
 def test_em_cross_lista_dias(web):
     cadastrar(web, 7, nome_emit="ALFA EMB")
     r = web.login("EXPEDICAO").get("/consulta/cross")
-    assert "ALFA EMB" in r.text and "dias" in r.text
-    assert "ALFA EMB" not in web.login("EXPEDICAO").get("/consulta/cross?q=zzz").text
+    assert "TCM LOGISTICA" in r.text and "dias" in r.text  # a tela mostra o destinatário
+    assert "TCM LOGISTICA" in web.login("EXPEDICAO").get("/consulta/cross?q=alfa emb").text  # busca ainda acha pelo emitente
+    assert "TCM LOGISTICA" not in web.login("EXPEDICAO").get("/consulta/cross?q=zzz").text
 
 
 def test_detalhe_nota(web):
@@ -110,7 +111,7 @@ def test_criar_usuario_admin(web):
 
 def test_admin_nao_desativa_a_si_mesmo(web):
     r = web.login("ADMIN").post(f"/admin/usuarios/{web.ids['admin']}/ativo", data={"ativo": "0"})
-    assert "Você não pode desativar o próprio usuário." in r.text
+    assert "O Admin principal não pode ser desativado." in r.text
 
 
 def test_carregamentos_filtro_data(web):
@@ -148,3 +149,17 @@ def test_nota_expedida_nao_mostra_excluir(web):
     cid = carregamento_fechado(web, 3)
     nid = C.obter(web.conn, cid)["notas"][0]["id"]
     assert f"/notas/{nid}/excluir" not in web.login("ADMIN").get(f"/consulta/notas/{nid}").text
+
+
+def test_em_cross_mostra_destinatario_e_ordena(web):
+    cadastrar(web, 5, nome_emit="EMITENTE ZETA")
+    carga = montar_chave(6)
+    from app.notas import carga_inicial
+    carga_inicial(web.conn, carga, web.ids["admin"], T)
+    c = web.login("EXPEDICAO")
+    r = c.get("/consulta/cross")
+    assert "Destinatário" in r.text and "TCM LOGISTICA" in r.text and "EMITENTE ZETA" not in r.text
+    assert 'class="tabela ordenavel"' in r.text and "/static/ordenar.js" in r.text
+    assert 'data-ordem="2026-11-27T10:00:00"' in r.text  # Entrada ordena pela data, não pelo texto dd/mm
+    assert "TCM LOGISTICA" in c.get("/consulta/cross?q=tcm logistica").text
+    assert c.get("/static/ordenar.js").status_code == 200

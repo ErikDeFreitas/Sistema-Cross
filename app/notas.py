@@ -102,7 +102,7 @@ def _filtro(busca: str) -> tuple[str, list]:
     busca = (busca or "").strip()
     if not busca:
         return "", []
-    conds, params = ["emit_nome LIKE ?"], [f"%{busca}%"]
+    conds, params = ["emit_nome LIKE ?", "dest_nome LIKE ?"], [f"%{busca}%", f"%{busca}%"]
     digitos = normalizar_chave(busca)
     if digitos and len(digitos) == 44:
         conds.append("chave = ?")
@@ -116,7 +116,7 @@ def _filtro(busca: str) -> tuple[str, list]:
 def listar_em_cross(conn: sqlite3.Connection, hoje: date, busca: str = "") -> list[dict]:
     where, params = _filtro(busca)
     rows = conn.execute(
-        "SELECT id, chave, numero, emit_nome, emit_cnpj, origem, entrada_em FROM notas"
+        "SELECT id, chave, numero, emit_nome, emit_cnpj, dest_nome, dest_doc, origem, entrada_em FROM notas"
         f" WHERE status='EM_CROSS'{where} ORDER BY entrada_em, id",
         params,
     ).fetchall()

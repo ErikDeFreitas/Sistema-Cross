@@ -11,20 +11,19 @@ Rules:
 
 ## Trabalho pendente
 
-Estado em 09/12/2026, versão v0.3.0 salva (troca de senha, backup 1x/dia às 02:00 com 7 dias de retenção,
-correção da chave bipada na consulta, exclusão de nota Em Cross pelo Admin):
+Estado em 09/12/2026, versão v0.4.0 salva (tag `v0.4.0`). Inclui tudo da v0.3.0 (troca de senha, backup 1x/dia
+às 02:00 com 7 dias, chave bipada na consulta, exclusão de nota) e: Admin principal + `redefinir-senha`,
+cadastro de fornecedores (Admin e Expedição), Exportar Excel "Planilha 3", Notas no Cross com Destinatário e
+ordenação por coluna.
 
-1. **Release v0.3.0 no GitHub:** criar a partir da tag `v0.3.0`, anexar `dist\SistemaCross.exe` e
-   `dist\SistemaCross.exe.sha256` e publicar (o `gh` não está instalado nesta máquina). A v0.2.0 ficou como rascunho.
+1. **Release v0.4.0 no GitHub:** criar a partir da tag `v0.4.0`, anexar `dist\SistemaCross.exe` e
+   `dist\SistemaCross.exe.sha256` e publicar (o `gh` não está instalado nesta máquina). Basta publicar a v0.4.0:
+   o atualizador pega a última Release, e o exe 0.4.0 já tem tudo da v0.3.0. Rascunhos antigos (v0.2.0, v0.3.0)
+   podem ser apagados.
 2. **Na máquina da empresa:** depois de atualizar, rodar `SistemaCross.exe instalar` de novo como administrador,
    para trocar os backups das 12h/19h pelo das 02:00. Se ainda não está instalada: mover a pasta para
-   `C:\SistemaCross` e rodar `instalar`.
-3. **Próxima entrega (agora v0.4.0): design aprovado, plano pronto, execução NÃO iniciada.**
-   - Design: `docs/superpowers/specs/2026-11-27-exportar-supremo-fornecedores-design.md`
-   - Plano: `docs/superpowers/plans/2026-11-27-exportar-supremo-fornecedores.md` (5 tarefas: Admin supremo,
-     cadastro de fornecedores, Expedição/Admin → Fornecedores, Exportar Excel "Planilha 3", fechamento).
-   - O plano fala em "v0.3.0"; ajustar para v0.4.0 ao executar.
-   - `openpyxl==3.1.5` já instalado no `.venv`, mas ainda não está no `requirements.txt` (a Tarefa 4 adiciona).
-   - Atualização automática foi descartada: o Admin clica em Atualizar.
+   `C:\SistemaCross` e rodar `instalar`. Na primeira subida da 0.4.0 os fornecedores já usados viram cadastro.
+3. Ideias deixadas para depois: mostrar Destinatário também em "Buscar nota" e no Excel (hoje é o emitente).
+   Atualização automática foi descartada: o Admin clica em Atualizar.
 
 Regra do usuário: nada de commit/push/release sem ele dizer "Salvar versão".

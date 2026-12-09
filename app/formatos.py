@@ -18,3 +18,7 @@ def cnpj(doc: str | None) -> str:
 
 def emitente(nota: dict) -> str:
     return nota.get("emit_nome") or cnpj(nota.get("emit_cnpj"))
+
+
+def destinatario(nota: dict) -> str:
+    return nota.get("dest_nome") or cnpj(nota.get("dest_doc")) or "—"

@@ -3,6 +3,7 @@ import re
 import sqlite3
 from datetime import datetime
 
+from app import fornecedores as F
 from app.chave import normalizar_chave, validar_chave
 from app.erros import ErroNegocio
 from app.relogio import agora_iso, de_iso
@@ -39,11 +40,14 @@ def abrir(conn, fornecedor: str, motorista: str, placa: str, usuario_id: int, ag
     placa = re.sub(r"[\s-]", "", (placa or "")).upper()
     if not fornecedor or not motorista or not placa:
         raise ErroNegocio("Preencha fornecedor, motorista e placa.")
+    cadastro = F.por_chave(conn, fornecedor)
+    if cadastro is None or not cadastro["ativo"]:
+        raise ErroNegocio("Fornecedor não cadastrado. Escolha um da lista ou cadastre um novo.")
     with conn:
         cur = conn.execute(
-            "INSERT INTO carregamentos (fornecedor, motorista, placa, status, aberto_em, aberto_por)"
-            " VALUES (?,?,?,'ABERTO',?,?)",
-            (fornecedor, motorista, placa, agora_iso(agora), usuario_id),
+            "INSERT INTO carregamentos (fornecedor, fornecedor_id, motorista, placa, status, aberto_em, aberto_por)"
+            " VALUES (?,?,?,?,'ABERTO',?,?)",
+            (cadastro["nome"], cadastro["id"], motorista, placa, agora_iso(agora), usuario_id),
         )
     return cur.lastrowid
 
@@ -165,17 +169,15 @@ def listar(conn, status: str | None = None, busca: str = "", data=None) -> list[
         params.append(status)
     busca = (busca or "").strip()
     if busca:
-        sql += " AND (c.fornecedor LIKE ? OR c.motorista LIKE ? OR c.placa LIKE ?)"
-        params += [f"%{busca}%"] * 3
+        # Também acha pelo nome do cadastro: grafias antigas juntadas na migração e nomes corrigidos depois.
+        sql += (" AND (c.fornecedor LIKE ? OR c.motorista LIKE ? OR c.placa LIKE ? OR c.fornecedor_id IN"
+                " (SELECT id FROM fornecedores WHERE nome_chave LIKE ?))")
+        params += [f"%{busca}%"] * 3 + [f"%{F.chave_nome(busca) or busca}%"]
     if data:
         sql += " AND substr(c.aberto_em, 1, 10) = ?"
         params.append(data.isoformat())
     sql += " ORDER BY c.id DESC"
     return [dict(r) for r in conn.execute(sql, params)]
-
-
-def fornecedores_usados(conn) -> list[str]:
-    return [r[0] for r in conn.execute("SELECT DISTINCT fornecedor FROM carregamentos ORDER BY fornecedor")]
 
 
 # --- Assinatura, recibo e estorno -------------------------------------------------

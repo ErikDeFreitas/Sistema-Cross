@@ -10,6 +10,7 @@ PERFIS = ("LANCAR", "EXPEDICAO", "TABLET", "ADMIN")
 ROTULO_PERFIL = {"LANCAR": "Lançar", "EXPEDICAO": "Expedição", "TABLET": "Tablet", "ADMIN": "Admin"}
 _N, _R, _P = 2**14, 8, 1
 SENHA_MINIMA = 6
+SO_PRINCIPAL = "Só o Admin principal pode gerenciar Admins."
 
 
 def _troca_pendente(perfil: str, provisoria: bool) -> int:
@@ -34,19 +35,44 @@ def conferir_senha(senha: str, hash_: str) -> bool:
     return hmac.compare_digest(h.hex(), h_hex)
 
 
+def pode_gerenciar(por: sqlite3.Row, alvo: sqlite3.Row) -> bool:
+    """Se `por` pode desativar/reativar ou redefinir a senha de `alvo` pela lista de usuários."""
+    if alvo["principal"]:
+        return False
+    return alvo["perfil"] != "ADMIN" or bool(por["principal"])
+
+
+def _conferir_gestao(conn, usuario_id: int, por: sqlite3.Row | None, desativar: bool = False) -> sqlite3.Row:
+    alvo = conn.execute("SELECT * FROM usuarios WHERE id=?", (usuario_id,)).fetchone()
+    if alvo is None:
+        raise ErroNegocio("Usuário não encontrado.")
+    if por is None:  # linha de comando, na máquina do sistema
+        return alvo
+    if alvo["principal"]:
+        raise ErroNegocio("O Admin principal não pode ser desativado." if desativar else
+                          "A senha do Admin principal só é trocada por ele, em Trocar minha senha.")
+    if alvo["perfil"] == "ADMIN" and not por["principal"]:
+        raise ErroNegocio(SO_PRINCIPAL)
+    return alvo
+
+
 def criar_usuario(conn: sqlite3.Connection, login: str, nome: str, senha: str, perfil: str,
-                  provisoria: bool = False) -> int:
+                  provisoria: bool = False, por: sqlite3.Row | None = None) -> int:
+    """`por` é quem cria pela tela; None = linha de comando."""
     login, nome = (login or "").strip(), (nome or "").strip()
     if perfil not in PERFIS:
         raise ErroNegocio("Perfil inválido.")
+    if perfil == "ADMIN" and por is not None and not por["principal"]:
+        raise ErroNegocio(SO_PRINCIPAL)
     if not login or not nome or not senha:
         raise ErroNegocio("Preencha login, nome e senha.")
     if conn.execute("SELECT 1 FROM usuarios WHERE login=?", (login,)).fetchone():
         raise ErroNegocio("Login já existe.")
+    principal = perfil == "ADMIN" and conn.execute("SELECT 1 FROM usuarios WHERE principal=1").fetchone() is None
     with conn:
         cur = conn.execute(
-            "INSERT INTO usuarios (login, nome, senha_hash, perfil, trocar_senha) VALUES (?,?,?,?,?)",
-            (login, nome, hash_senha(senha), perfil, _troca_pendente(perfil, provisoria)),
+            "INSERT INTO usuarios (login, nome, senha_hash, perfil, trocar_senha, principal) VALUES (?,?,?,?,?,?)",
+            (login, nome, hash_senha(senha), perfil, _troca_pendente(perfil, provisoria), int(principal)),
         )
     return cur.lastrowid
 
@@ -63,20 +89,23 @@ def obter_usuario(conn: sqlite3.Connection, usuario_id: int) -> sqlite3.Row | No
 
 
 def listar_usuarios(conn: sqlite3.Connection) -> list[sqlite3.Row]:
-    return conn.execute("SELECT id, login, nome, perfil, ativo, trocar_senha FROM usuarios ORDER BY nome").fetchall()
+    return conn.execute(
+        "SELECT id, login, nome, perfil, ativo, trocar_senha, principal FROM usuarios ORDER BY nome").fetchall()
 
 
-def definir_ativo(conn: sqlite3.Connection, usuario_id: int, ativo: bool) -> None:
+def definir_ativo(conn: sqlite3.Connection, usuario_id: int, ativo: bool, por: sqlite3.Row | None = None) -> None:
+    _conferir_gestao(conn, usuario_id, por, desativar=not ativo)
+    if por is not None and not ativo and por["id"] == usuario_id:
+        raise ErroNegocio("Você não pode desativar o próprio usuário.")
     with conn:
         conn.execute("UPDATE usuarios SET ativo=? WHERE id=?", (1 if ativo else 0, usuario_id))
 
 
-def alterar_senha(conn: sqlite3.Connection, usuario_id: int, nova: str, provisoria: bool = False) -> None:
+def alterar_senha(conn: sqlite3.Connection, usuario_id: int, nova: str, provisoria: bool = False,
+                  por: sqlite3.Row | None = None) -> None:
+    u = _conferir_gestao(conn, usuario_id, por)
     if not nova:
         raise ErroNegocio("Informe a nova senha.")
-    u = conn.execute("SELECT perfil FROM usuarios WHERE id=?", (usuario_id,)).fetchone()
-    if u is None:
-        raise ErroNegocio("Usuário não encontrado.")
     with conn:
         conn.execute("UPDATE usuarios SET senha_hash=?, trocar_senha=? WHERE id=?",
                      (hash_senha(nova), _troca_pendente(u["perfil"], provisoria), usuario_id))

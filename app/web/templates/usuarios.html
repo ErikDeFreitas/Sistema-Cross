@@ -27,9 +27,10 @@
     <tr>
       <td>{{ x["nome"] }}</td>
       <td class="mono">{{ x["login"] }}</td>
-      <td>{{ rotulos[x["perfil"]] }}</td>
+      <td>{{ rotulos[x["perfil"]] }}{% if x["principal"] %} <span class="tag azul">Principal</span>{% endif %}</td>
       <td>{% if x["ativo"] %}<span class="tag verde">Ativo</span>{% else %}<span class="tag vermelho">Inativo</span>{% endif %}
         {% if x["trocar_senha"] %}<span class="tag">Troca pendente</span>{% endif %}</td>
+      {% if pode_gerenciar(usuario, x) %}
       <td>
         <form method="post" action="/admin/usuarios/{{ x['id'] }}/senha" class="botoes">
           <input type="password" name="senha" placeholder="Nova senha" style="max-width:180px" autocomplete="new-password">
@@ -42,6 +43,7 @@
           <button class="btn pequeno {% if x['ativo'] %}perigo{% endif %}">{{ "Desativar" if x["ativo"] else "Reativar" }}</button>
         </form>
       </td>
+      {% else %}<td colspan="2" class="muted">{% if x["principal"] %}Troca a senha em "Trocar minha senha".{% else %}Só o Admin principal.{% endif %}</td>{% endif %}
     </tr>
     {% endfor %}
   </table>
