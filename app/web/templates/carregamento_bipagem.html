@@ -3,7 +3,7 @@
 {% block cabecalho %}Expedição{% endblock %}
 {% block conteudo %}
 <div class="botoes" style="justify-content:space-between">
-  <h1 style="margin:0">Carregamento {{ c.id|num }} <span class="tag">{{ c|status_carregamento }}</span></h1>
+  <h1 style="margin:0">Carregamento {{ c.id|num }} <span class="tag {{ c|cor_carregamento }}">{{ c|status_carregamento }}</span></h1>
   <a class="btn" href="/expedicao">Voltar</a>
 </div>
 <div class="card grade">

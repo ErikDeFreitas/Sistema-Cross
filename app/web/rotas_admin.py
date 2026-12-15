@@ -1,13 +1,11 @@
 """Admin: carga inicial, usuários, estorno, exclusão de nota e atualização do sistema."""
-from datetime import date, datetime, timedelta
-from urllib.parse import quote
+from datetime import datetime
 
 from fastapi import APIRouter, Depends, Form, Request
-from fastapi.responses import RedirectResponse, Response
+from fastapi.responses import RedirectResponse
 
 from app import atualizacao as A
 from app import carregamentos as C
-from app import exportar as X
 from app import fornecedores as F
 from app import usuarios as U
 from app.erros import ErroNegocio
@@ -15,7 +13,7 @@ from app.notas import carga_inicial, excluir_nota, listar_exclusoes
 from app.web.auth import exigir
 from app.web.deps import get_conn
 from app.web.render import avisar, render
-from app.web.rotas_lancar import resumo
+from app.web.rotas_lancar import baixar_excel, resumo, tela_exportar
 from app.versao import VERSAO
 
 router = APIRouter()
@@ -182,38 +180,12 @@ def ativo_fornecedor(request: Request, fid: int, ativo: str = Form("1"), u=Depen
     return _tela_fornecedores(request, u, conn, ok="Fornecedor atualizado.")
 
 
-XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
-
-
-def _tela_exportar(request, u, de: str = "", ate: str = "", situacao: str = "AMBAS", **ctx):
-    hoje = date.today()
-    if not de:
-        de = hoje.replace(day=1).isoformat()
-    if not ate:
-        proximo_mes = (hoje.replace(day=28) + timedelta(days=4)).replace(day=1)
-        ate = (proximo_mes - timedelta(days=1)).isoformat()
-    return render(request, "exportar.html", u, de=de, ate=ate, situacao=situacao,
-                  situacoes=X.ROTULO_SITUACAO, **ctx)
-
-
 @router.get("/admin/exportar")
 def exportar(request: Request, u=Depends(so_admin)):
-    return _tela_exportar(request, u)
+    return tela_exportar(request, u, "/admin/exportar/arquivo")
 
 
 @router.get("/admin/exportar/arquivo")
 def exportar_arquivo(request: Request, de: str = "", ate: str = "", situacao: str = "AMBAS",
                      u=Depends(so_admin), conn=Depends(get_conn)):
-    try:
-        try:
-            d1, d2 = date.fromisoformat(de), date.fromisoformat(ate)
-        except ValueError:
-            raise ErroNegocio("Informe as datas De e Até.")
-        linhas = X.linhas(conn, d1, d2, situacao, date.today())
-    except ErroNegocio as e:
-        return _tela_exportar(request, u, de, ate, situacao, erro=str(e))
-    if not linhas:
-        return _tela_exportar(request, u, de, ate, situacao, erro="Nenhuma nota encontrada no período.")
-    nome = X.nome_arquivo(d1, d2)
-    return Response(X.gerar_xlsx(linhas), media_type=XLSX,
-                    headers={"Content-Disposition": f"attachment; filename=\"export.xlsx\"; filename*=UTF-8''{quote(nome)}"})
+    return baixar_excel(request, u, conn, "/admin/exportar/arquivo", de, ate, situacao)

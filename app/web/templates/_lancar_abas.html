@@ -1,0 +1,4 @@
+<div class="botoes">
+  <a class="btn pequeno {% if not caminho.startswith('/lancar/exportar') %}primario{% endif %}" href="/lancar">Enviar XML</a>
+  <a class="btn pequeno {% if caminho.startswith('/lancar/exportar') %}primario{% endif %}" href="/lancar/exportar">Exportar Excel</a>
+</div>

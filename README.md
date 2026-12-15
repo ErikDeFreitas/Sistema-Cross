@@ -49,7 +49,7 @@ Este manual é para quem vai **usar**, **administrar** ou **manter** o sistema. 
 
   | Perfil | O que faz |
   |---|---|
-  | **Lançar** (Gate) | Envia os XMLs das notas que chegam. Vê as Consultas. |
+  | **Lançar** (Gate) | Envia os XMLs das notas que chegam e exporta o Excel. Vê as Consultas. |
   | **Expedição** | Abre carregamentos, bipa as notas, fecha. Vê as Consultas. |
   | **Tablet** | Login compartilhado do tablet: o motorista confere e assina. |
   | **Admin** | Tudo acima, mais a aba Admin. O primeiro Admin é o **Admin principal** (ver 3.1). |
@@ -67,6 +67,7 @@ Este manual é para quem vai **usar**, **administrar** ou **manter** o sistema. 
    - **duplicada**: essa chave já estava no sistema (nada muda);
    - **completada**: a nota tinha entrado sem XML (carga inicial) e agora ganhou emitente, itens e valor;
    - **erro**: o arquivo não é uma NF-e válida (a mensagem diz o motivo).
+4. Na aba **Exportar Excel** (ao lado de Enviar XML) o Lançar baixa a mesma planilha do Admin (ver 3.6).
 
 ### 2.2 Expedição (saída das notas)
 
@@ -99,7 +100,8 @@ Este manual é para quem vai **usar**, **administrar** ou **manter** o sistema. 
   A busca aceita número da NF, chave (pode bipar), emitente ou destinatário.
 - **Buscar nota:** qualquer nota, Em Cross ou expedida. Clique no número para ver tudo dela: itens, entrada,
   carregamento em que saiu e estornos.
-- **Carregamentos:** lista com filtro por texto, situação e data. Abra um para ver as notas e o recibo.
+- **Carregamentos:** lista com filtro por texto, situação e data. O status tem cor: Aberto azul, Aguardando
+  assinatura amarelo, Assinado verde, Assinado em papel roxo, Cancelado vermelho. Abra um para ver as notas e o recibo.
 
 ---
 
@@ -157,7 +159,7 @@ informe o motivo → **Excluir** (pede confirmação; **não tem volta**).
 
 ### 3.6 Exportar Excel ("Planilha 3")
 
-Admin → **Exportar** → escolha **De**, **Até** e a **Situação** → **Baixar Excel**. Arquivo:
+Admin → **Exportar** (ou Lançar → **Exportar Excel**) → escolha **De**, **Até** e a **Situação** → **Baixar Excel**. Arquivo:
 `Embalagens Man - DD-MM-AAAA a DD-MM-AAAA.xlsx`, aba "Planilha 3", uma linha por item da nota.
 
 | Situação | Quais notas |

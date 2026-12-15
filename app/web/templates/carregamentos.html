@@ -25,7 +25,7 @@
       <td>{{ c.aberto_em|data_hora }}</td>
       <td>{{ c.fornecedor }}</td><td>{{ c.motorista }}</td><td class="mono">{{ c.placa }}</td>
       <td>{{ c.total_notas }}</td>
-      <td><span class="tag">{{ c|status_carregamento }}</span></td>
+      <td><span class="tag {{ c|cor_carregamento }}">{{ c|status_carregamento }}</span></td>
     </tr>
     {% endfor %}
   </table>

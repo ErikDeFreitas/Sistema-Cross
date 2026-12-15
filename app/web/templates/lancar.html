@@ -2,6 +2,7 @@
 {% block titulo %}Lançar notas{% endblock %}
 {% block cabecalho %}Lançar{% endblock %}
 {% block conteudo %}
+{% include "_lancar_abas.html" %}
 <h1>Lançar notas no Cross</h1>
 {% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
 <form method="post" action="/lancar/xml" enctype="multipart/form-data" class="card" id="form-xml">

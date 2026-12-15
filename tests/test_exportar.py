@@ -136,3 +136,19 @@ def test_tela_exportar(web):
     r = adm.get("/admin/exportar/arquivo?de=2020-01-31&ate=2020-01-01&situacao=AMBAS")
     assert "A data inicial não pode ser depois da final." in r.text
     assert web.login("EXPEDICAO").get("/admin/exportar").status_code == 403
+
+
+def test_lancar_tambem_exporta(web):
+    entrar(web.conn, web.app.state.armazem, web.ids, 1, datetime.now())
+    hoje = date.today().isoformat()
+    lan = web.login("LANCAR")
+    tela = lan.get("/lancar/exportar").text
+    assert "Baixar Excel" in tela and 'action="/lancar/exportar/arquivo"' in tela and "/admin/" not in tela
+    r = lan.get(f"/lancar/exportar/arquivo?de={hoje}&ate={hoje}&situacao=AMBAS")
+    assert r.status_code == 200
+    assert r.headers["content-type"] == "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    assert "Nenhuma nota encontrada no período." in lan.get(
+        "/lancar/exportar/arquivo?de=2020-01-01&ate=2020-01-31&situacao=AMBAS").text
+    assert lan.get("/admin/exportar").status_code == 403
+    assert web.login("EXPEDICAO").get("/lancar/exportar").status_code == 403
+    assert "Exportar Excel" in lan.get("/lancar").text

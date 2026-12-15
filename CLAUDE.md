@@ -11,15 +11,12 @@ Rules:
 
 ## Trabalho pendente
 
-Estado em 09/12/2026, versão v0.4.0 salva (tag `v0.4.0`). Inclui tudo da v0.3.0 (troca de senha, backup 1x/dia
-às 02:00 com 7 dias, chave bipada na consulta, exclusão de nota) e: Admin principal + `redefinir-senha`,
-cadastro de fornecedores (Admin e Expedição), Exportar Excel "Planilha 3", Notas no Cross com Destinatário e
-ordenação por coluna.
+Estado em 15/12/2026, versão v0.4.1 salva (tag `v0.4.1`). Inclui tudo da v0.4.0 (Admin principal,
+fornecedores, Exportar Excel "Planilha 3", Destinatário e ordenação em Notas no Cross) e: perfil Lançar
+também exporta o Excel (aba Lançar > Exportar Excel, `/lancar/exportar`) e cores no Status dos carregamentos.
 
-1. **Release v0.4.0 no GitHub:** criar a partir da tag `v0.4.0`, anexar `dist\SistemaCross.exe` e
-   `dist\SistemaCross.exe.sha256` e publicar (o `gh` não está instalado nesta máquina). Basta publicar a v0.4.0:
-   o atualizador pega a última Release, e o exe 0.4.0 já tem tudo da v0.3.0. Rascunhos antigos (v0.2.0, v0.3.0)
-   podem ser apagados.
+1. **Release v0.4.1:** publicar no GitHub a partir da tag `v0.4.1`, com `dist\SistemaCross.exe` e
+   `dist\SistemaCross.exe.sha256` (o `gh` não está instalado nesta máquina).
 2. **Na máquina da empresa:** depois de atualizar, rodar `SistemaCross.exe instalar` de novo como administrador,
    para trocar os backups das 12h/19h pelo das 02:00. Se ainda não está instalada: mover a pasta para
    `C:\SistemaCross` e rodar `instalar`. Na primeira subida da 0.4.0 os fornecedores já usados viram cadastro.

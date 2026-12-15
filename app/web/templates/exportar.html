@@ -1,11 +1,11 @@
 {% extends "base.html" %}
 {% block titulo %}Exportar{% endblock %}
-{% block cabecalho %}Admin{% endblock %}
+{% block cabecalho %}{% if acao.startswith("/admin") %}Admin{% else %}Lançar{% endif %}{% endblock %}
 {% block conteudo %}
-{% include "_admin_abas.html" %}
+{% if acao.startswith("/admin") %}{% include "_admin_abas.html" %}{% else %}{% include "_lancar_abas.html" %}{% endif %}
 <h1>Exportar Excel (Planilha 3)</h1>
 {% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
-<form method="get" action="/admin/exportar/arquivo" class="card">
+<form method="get" action="{{ acao }}" class="card">
   <div class="campos">
     <label>De <input type="date" name="de" value="{{ de }}" required></label>
     <label>Até <input type="date" name="ate" value="{{ ate }}" required></label>

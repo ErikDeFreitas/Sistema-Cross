@@ -4,7 +4,7 @@
 {% block conteudo %}
 {% include "_consulta_abas.html" %}
 <div class="botoes" style="justify-content:space-between">
-  <h1 style="margin:0">Carregamento {{ c.id|num }} <span class="tag">{{ c|status_carregamento }}</span></h1>
+  <h1 style="margin:0">Carregamento {{ c.id|num }} <span class="tag {{ c|cor_carregamento }}">{{ c|status_carregamento }}</span></h1>
   {% if c.status != "CANCELADO" %}<a class="btn" href="/carregamentos/{{ c.id }}/recibo" target="_blank">Ver recibo</a>{% endif %}
 </div>
 <div class="card grade">
