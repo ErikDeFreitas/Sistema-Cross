@@ -233,6 +233,10 @@ O primeiro **para**, o segundo **inicia**; para **reiniciar**, rode os dois.
 **Sem instalar** (teste rápido): dois cliques no `SistemaCross.exe`. Ele fica no ar enquanto a janela estiver
 aberta; fechar a janela para o sistema.
 
+**Só um sistema por vez:** se o Sistema Cross já estiver rodando (pela tarefa agendada ou por outra janela),
+uma segunda cópia não sobe: avisa "O Sistema Cross já está rodando nesta máquina" e fecha. Se outro
+programa estiver usando a porta, o `supervisor.log` avisa e o sistema tenta de novo a cada minuto.
+
 ### 4.4 Endereço de acesso
 
 - No próprio servidor: `http://localhost:8000`
@@ -347,7 +351,8 @@ Também dá para restaurar a cópia de `dados\antes-da-atualizacao\` (feita ante
 Admin → **Atualização**. Quando há versão nova publicada no GitHub, aparece **Atualizar agora**. O sistema:
 1. copia o banco para `dados\antes-da-atualizacao\`;
 2. baixa o exe novo e confere o SHA-256 (se não conferir, nada muda);
-3. reinicia na versão nova (cerca de 1 minuto fora do ar: prefira um horário sem carregamento);
+3. termina os acessos que estão em andamento (até 20 segundos) e reinicia na versão nova (alguns segundos
+   fora do ar; quem bipar nesse momento vê "Falha de comunicação" e bipa de novo; prefira um horário sem carregamento);
 4. se a versão nova não responder em 90 segundos, **volta sozinho** para a anterior.
 
 O histórico fica em `dados\logs\supervisor.log`.

@@ -15,12 +15,20 @@ Estado em 15/12/2026, versão v0.4.1 salva (tag `v0.4.1`). Inclui tudo da v0.4.0
 fornecedores, Exportar Excel "Planilha 3", Destinatário e ordenação em Notas no Cross) e: perfil Lançar
 também exporta o Excel (aba Lançar > Exportar Excel, `/lancar/exportar`) e cores no Status dos carregamentos.
 
-1. **Release v0.4.1:** publicar no GitHub a partir da tag `v0.4.1`, com `dist\SistemaCross.exe` e
-   `dist\SistemaCross.exe.sha256` (o `gh` não está instalado nesta máquina).
+1. **Release v0.4.1 publicada** no GitHub em 15/12/2026 (exe + .sha256 conferidos).
+   Depois dela, salvo em 15/12/2026 **sem Release** (VERSAO ainda 0.4.1): trava de porta exclusiva
+   (`abrir_porta`, SO_EXCLUSIVEADDRUSE: um segundo sistema na mesma porta não sobe; antes o uvicorn usava
+   SO_REUSEADDR e no Windows dois servidores dividiam a 8000), um supervisor por máquina
+   (`supervisor.trava` em dados\logs) e encerramento suave na atualização (`EncerramentoSuave`: termina
+   acessos em andamento, até 20 s). Próximo passo: lançar como v0.4.2 quando o usuário pedir; a troca
+   0.4.1 -> 0.4.2 ainda usa o encerramento brusco da 0.4.1 (fazer fora do horário de carregamento).
+   Suspeita aberta: no servidor da empresa pode ter sobrado uma cópia 0.4.0 rodando junto (novidades da 0.4.1
+   não apareciam); conferir com `Get-CimInstance Win32_Process` + `netstat` e encerrar a sobra.
 2. **Na máquina da empresa:** depois de atualizar, rodar `SistemaCross.exe instalar` de novo como administrador,
    para trocar os backups das 12h/19h pelo das 02:00. Se ainda não está instalada: mover a pasta para
    `C:\SistemaCross` e rodar `instalar`. Na primeira subida da 0.4.0 os fornecedores já usados viram cadastro.
-3. Ideias deixadas para depois: mostrar Destinatário também em "Buscar nota" e no Excel (hoje é o emitente).
+3. Ideias deixadas para depois: mostrar Destinatário também em "Buscar nota" e no Excel (hoje é o emitente);
+   botão "Reiniciar sistema" em Admin > Atualização.
    Atualização automática foi descartada: o Admin clica em Atualizar.
 
 Regra do usuário: nada de commit/push/release sem ele dizer "Salvar versão".

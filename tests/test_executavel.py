@@ -1,6 +1,10 @@
 """Ponto de entrada do SistemaCross.exe."""
+import socket
+import threading
+import time
 from pathlib import Path
 
+import httpx
 import pytest
 
 from app import executavel as E
@@ -20,21 +24,121 @@ def _ini(pasta, backup=""):
         encoding="utf-8")
 
 
-def test_sem_argumento_cria_ini_e_banco_e_sobe_o_servidor(pasta, monkeypatch):
-    chamadas = []
-    monkeypatch.setattr(E.uvicorn, "run", lambda app, **kw: chamadas.append(kw))
+@pytest.fixture
+def servidor_falso(monkeypatch):
+    """Não abre porta nem sobe o uvicorn: só registra a porta pedida e o app."""
+    reg = {"portas": [], "apps": [], "ao_rodar": None}
+    monkeypatch.setattr(E, "abrir_porta", lambda porta: reg["portas"].append(porta) or "sock")
+
+    def rodar(self, sockets=None):
+        reg["apps"].append(self.config.app)
+        if reg["ao_rodar"]:
+            reg["ao_rodar"](self)
+
+    monkeypatch.setattr(E.uvicorn.Server, "run", rodar)
+    return reg
+
+
+def test_sem_argumento_cria_ini_e_banco_e_sobe_o_servidor(pasta, servidor_falso):
     assert E.main([]) == 0
     assert (pasta / ARQUIVO_INI).exists()
     assert (pasta / "dados" / "cross.sqlite3").exists()
-    assert chamadas[0]["host"] == "0.0.0.0" and chamadas[0]["port"] == 8000
+    assert servidor_falso["portas"] == [8000]
 
 
-def test_servir_usa_a_porta_do_ini(pasta, monkeypatch):
+def test_servir_usa_a_porta_do_ini(pasta, servidor_falso):
     _ini(pasta)
-    chamadas = []
-    monkeypatch.setattr(E.uvicorn, "run", lambda app, **kw: chamadas.append(kw))
     assert E.main(["servir"]) == 0
-    assert chamadas[0]["port"] == 8123
+    assert servidor_falso["portas"] == [8123]
+
+
+def _porta_livre():
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+def test_abrir_porta_impede_segundo_sistema_na_mesma_porta():
+    porta = _porta_livre()
+    primeiro = E.abrir_porta(porta)
+    try:
+        with pytest.raises(OSError):
+            E.abrir_porta(porta, tentativas=2, espera=0)
+        intruso = socket.socket()
+        intruso.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        with pytest.raises(OSError):
+            intruso.bind(("0.0.0.0", porta))
+        intruso.close()
+    finally:
+        primeiro.close()
+    E.abrir_porta(porta, tentativas=1).close()
+
+
+def test_servir_com_porta_ocupada_nao_sobe(pasta, monkeypatch):
+    _ini(pasta)
+
+    def ocupada(porta):
+        raise OSError("ocupada")
+
+    monkeypatch.setattr(E, "abrir_porta", ocupada)
+    assert E.main(["servir"]) == E.A.CODIGO_PORTA_OCUPADA
+    assert "já está em uso" in (pasta / "dados" / "logs" / "servidor.log").read_text(encoding="utf-8")
+
+
+def test_atualizar_encerra_suave_e_devolve_codigo_de_atualizar(pasta, monkeypatch, servidor_falso):
+    exe = _como_exe(monkeypatch, pasta)
+    monkeypatch.setattr(E, "ESPERA_RESPOSTA", 0)
+    servidor_falso["ao_rodar"] = lambda srv: (srv.config.app.state.atualizador.sair(), time.sleep(0.3))
+    assert E.main(["servir-processo"]) == E.A.CODIGO_ATUALIZAR
+    assert servidor_falso["apps"][0].state.atualizador.exe == exe
+
+
+def test_encerramento_suave_termina_acesso_em_andamento(pasta, monkeypatch):
+    """Servidor de verdade: um acesso lento que já começou recebe resposta antes de o sistema fechar."""
+    import app.web.main as M
+
+    porta = _porta_livre()
+    (pasta / ARQUIVO_INI).write_text(
+        f"[sistema]\npasta_dados = dados\npasta_backup =\nporta = {porta}\nchave_secreta = abc\n", encoding="utf-8")
+    monkeypatch.setattr(E, "ESPERA_RESPOSTA", 0)
+    criar = M.create_app
+
+    def com_rota_lenta(*a, **kw):
+        app = criar(*a, **kw)
+        app.add_api_route("/lento", lambda: time.sleep(2) or {"ok": True})
+        return app
+
+    monkeypatch.setattr(M, "create_app", com_rota_lenta)
+    atualizador = E.A.Atualizador(exe=pasta / "SistemaCross.exe")
+    resultado = {}
+    t = threading.Thread(target=lambda: resultado.update(codigo=E.servir(E.Config.do_arquivo(pasta), atualizador)))
+    t.start()
+    for _ in range(100):
+        try:
+            httpx.get(f"http://127.0.0.1:{porta}/saude", timeout=1)
+            break
+        except httpx.HTTPError:
+            time.sleep(0.1)
+    lento = threading.Thread(target=lambda: resultado.update(
+        lento=httpx.get(f"http://127.0.0.1:{porta}/lento", timeout=10).json()))
+    lento.start()
+    time.sleep(0.5)
+    atualizador.sair()
+    lento.join(timeout=15)
+    t.join(timeout=30)
+    assert resultado["lento"] == {"ok": True}
+    assert not t.is_alive() and resultado["codigo"] == E.A.CODIGO_ATUALIZAR
+    E.abrir_porta(porta, tentativas=3, espera=0.5).close()
+
+
+def test_so_um_supervisor_por_maquina(tmp_path):
+    primeira = E._travar_supervisor(tmp_path)
+    assert primeira is not None
+    assert E._travar_supervisor(tmp_path) is None
+    primeira.close()
+    segunda = E._travar_supervisor(tmp_path)
+    assert segunda is not None
+    segunda.close()
 
 
 def test_init_cria_banco(pasta):
@@ -142,16 +246,13 @@ def test_no_exe_servir_roda_o_supervisor(pasta, monkeypatch):
     assert (pasta / "dados" / "logs").exists()
 
 
-def test_servir_processo_liga_o_atualizador(pasta, monkeypatch):
+def test_servir_processo_liga_o_atualizador(pasta, monkeypatch, servidor_falso):
     exe = _como_exe(monkeypatch, pasta)
-    apps = []
-    monkeypatch.setattr(E.uvicorn, "run", lambda app, **kw: apps.append(app))
     assert E.main(["servir-processo"]) == 0
-    assert apps[0].state.atualizador.exe == exe
+    atualizador = servidor_falso["apps"][0].state.atualizador
+    assert atualizador.exe == exe and atualizador.sair is not E.A._encerrar_para_atualizar
 
 
-def test_fora_do_exe_nao_tem_atualizador(pasta, monkeypatch):
-    apps = []
-    monkeypatch.setattr(E.uvicorn, "run", lambda app, **kw: apps.append(app))
+def test_fora_do_exe_nao_tem_atualizador(pasta, servidor_falso):
     E.main(["servir"])
-    assert apps[0].state.atualizador is None
+    assert servidor_falso["apps"][0].state.atualizador is None

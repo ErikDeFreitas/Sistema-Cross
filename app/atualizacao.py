@@ -28,10 +28,12 @@ NOME_SHA = "SistemaCross.exe.sha256"
 NOME_NOVO = "SistemaCross.novo.exe"
 NOME_ANTERIOR = "SistemaCross.anterior.exe"
 CODIGO_ATUALIZAR = 75
+CODIGO_PORTA_OCUPADA = 76
 
 
 def _encerrar_para_atualizar() -> None:
-    """Encerra o processo logo depois de a resposta sair; o supervisor faz a troca."""
+    """Padrão (sem servidor): encerra logo depois de a resposta sair. O servidor troca por um encerramento
+    suave, que termina os acessos em andamento antes de fechar."""
     threading.Timer(1.5, os._exit, [CODIGO_ATUALIZAR]).start()
 
 
@@ -149,7 +151,8 @@ def desfazer(exe: Path) -> None:
 
 
 def supervisionar(exe: Path, iniciar: Callable, saudavel: Callable, pausa: Callable = lambda: time.sleep(5),
-                  ciclos: int | None = None, registrar: Callable[[str], None] = lambda m: None) -> None:
+                  ciclos: int | None = None, registrar: Callable[[str], None] = lambda m: None,
+                  pausa_longa: Callable = lambda: time.sleep(60)) -> None:
     """Mantém o sistema rodando; troca o exe quando ele pede atualização e volta se a nova falhar."""
     exe = Path(exe)
     limpar_antigos(exe)
@@ -180,6 +183,11 @@ def supervisionar(exe: Path, iniciar: Callable, saudavel: Callable, pausa: Calla
                     registrar(f"Versão nova não respondeu e não foi possível voltar ({e}); "
                               f"copie {NOME_ANTERIOR} por cima de {NOME_EXE}.")
                 proc = iniciar(exe)
+        elif codigo == CODIGO_PORTA_OCUPADA:
+            registrar("A porta do sistema está ocupada por outro programa (outro Sistema Cross aberto?). "
+                      "Tentando de novo em 1 minuto.")
+            pausa_longa()
+            proc = iniciar(exe)
         else:
             registrar(f"Sistema parou (código {codigo}); reiniciando.")
             pausa()

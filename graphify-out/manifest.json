@@ -270,9 +270,9 @@
     "semantic_hash": "cbb725d9a0843eb1ae6d0e8d85a81b16"
   },
   "README.md": {
-    "mtime": 1797364910.7043686,
-    "seen": 1797365086.524842,
-    "ast_hash": "e66cc163bdca3ba88b98714cfbf59263",
+    "mtime": 1797367167.141109,
+    "seen": 1797367175.2243943,
+    "ast_hash": "5126bedfdfe1c76e375dbffefeedd390",
     "semantic_hash": ""
   },
   "app/web/templates/_admin_abas.html": {
@@ -402,9 +402,9 @@
     "semantic_hash": ""
   },
   "app/executavel.py": {
-    "mtime": 1796838659.2332723,
-    "seen": 1796838815.524927,
-    "ast_hash": "f3a8ed4fabc7bf28e4f1c91c44ddd5b1",
+    "mtime": 1797366957.09586,
+    "seen": 1797367175.224273,
+    "ast_hash": "fee6afff2cfb7479b3f046845a9b6e12",
     "semantic_hash": ""
   },
   "scripts/gerar_exe.ps1": {
@@ -420,21 +420,21 @@
     "semantic_hash": ""
   },
   "tests/test_executavel.py": {
-    "mtime": 1796827606.1030793,
-    "seen": 1796827716.1927843,
-    "ast_hash": "637f4d1693d0e5ace04f149edd60172d",
+    "mtime": 1797366745.873753,
+    "seen": 1797367175.2243574,
+    "ast_hash": "6e0db792265a977308e9013f2499edd7",
     "semantic_hash": ""
   },
   "CLAUDE.md": {
-    "mtime": 1797364910.7053223,
-    "seen": 1797365086.5248394,
-    "ast_hash": "396aebf0a987a9010e563d1f55b6e331",
+    "mtime": 1797368428.5516374,
+    "seen": 1797368443.9971228,
+    "ast_hash": "049f595d0ad7246b7eda8ba083ffdd76",
     "semantic_hash": ""
   },
   "app/atualizacao.py": {
-    "mtime": 1795792608.409333,
-    "seen": 1795800224.631854,
-    "ast_hash": "3c79180406bfd0029822a02692c9b5ef",
+    "mtime": 1797366691.6998937,
+    "seen": 1797367175.2242491,
+    "ast_hash": "997d1160526f79f53df2aacbbc4084fa",
     "semantic_hash": ""
   },
   "app/versao.py": {
@@ -444,9 +444,9 @@
     "semantic_hash": ""
   },
   "tests/test_atualizacao.py": {
-    "mtime": 1795792602.1503637,
-    "seen": 1795800224.632027,
-    "ast_hash": "96ddd88c26ede315c1326c38cf0513e3",
+    "mtime": 1797366723.8896258,
+    "seen": 1797367175.2243443,
+    "ast_hash": "b40efb47820c29ecee89f5ddc470d433",
     "semantic_hash": ""
   },
   "tests/test_troca_senha.py": {

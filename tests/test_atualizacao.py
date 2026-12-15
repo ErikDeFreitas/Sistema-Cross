@@ -151,6 +151,15 @@ def test_supervisor_reinicia_se_o_sistema_cair(tmp_path):
     assert [p.nome for p in iniciados] == ["velho", "velho"]
 
 
+def test_supervisor_com_porta_ocupada_espera_mais_e_avisa(tmp_path):
+    exe, iniciados, iniciar = _supervisor(tmp_path, [A.CODIGO_PORTA_OCUPADA, 0], None)
+    registro, longas = [], []
+    A.supervisionar(exe, iniciar, saudavel=lambda p: True, pausa=lambda: None, ciclos=1,
+                    registrar=registro.append, pausa_longa=lambda: longas.append(1))
+    assert longas == [1] and len(iniciados) == 2
+    assert any("porta" in r for r in registro)
+
+
 def test_trocar_com_anterior_em_uso_renomeia_em_vez_de_apagar(tmp_path, monkeypatch):
     exe, novo, anterior = tmp_path / A.NOME_EXE, tmp_path / A.NOME_NOVO, tmp_path / A.NOME_ANTERIOR
     exe.write_bytes(b"v2")
