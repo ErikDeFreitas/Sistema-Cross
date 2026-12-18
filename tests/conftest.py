@@ -14,7 +14,7 @@ def montar_chave(numero=12345, serie=1, cnpj_emit="11222333000181") -> str:
 
 def fazer_xml_nfe(numero=12345, serie=1, cnpj_emit="11222333000181", nome_emit="ACME EMBALAGENS LTDA",
                   itens=(("EMB-01", "CAIXA PAPELAO", 10.0, "UN"),), valor=150.0, com_protocolo=True,
-                  encoding="UTF-8", bom=False, dest_cpf=None):
+                  encoding="UTF-8", bom=False, dest_cpf=None, nome_dest="TCM LOGISTICA"):
     chave = montar_chave(numero, serie, cnpj_emit)
     dets = "".join(
         f'<det nItem="{i}"><prod><cProd>{escape(c)}</cProd><xProd>{escape(d)}</xProd>'
@@ -27,7 +27,7 @@ def fazer_xml_nfe(numero=12345, serie=1, cnpj_emit="11222333000181", nome_emit="
         f"<ide><cUF>35</cUF><serie>{serie}</serie><nNF>{numero}</nNF>"
         f"<dhEmi>2026-11-19T08:00:00-03:00</dhEmi></ide>"
         f"<emit><CNPJ>{cnpj_emit}</CNPJ><xNome>{escape(nome_emit)}</xNome></emit>"
-        f"<dest>{dest_doc}<xNome>TCM LOGISTICA</xNome></dest>"
+        f"<dest>{dest_doc}<xNome>{escape(nome_dest)}</xNome></dest>"
         f"{dets}<total><ICMSTot><vNF>{valor:.2f}</vNF></ICMSTot></total>"
         f"</infNFe></NFe>"
     )

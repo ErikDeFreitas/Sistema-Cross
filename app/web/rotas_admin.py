@@ -181,8 +181,8 @@ def ativo_fornecedor(request: Request, fid: int, ativo: str = Form("1"), u=Depen
 
 
 @router.get("/admin/exportar")
-def exportar(request: Request, u=Depends(so_admin)):
-    return tela_exportar(request, u, "/admin/exportar/arquivo")
+def exportar(request: Request, prefiltro: str = "", u=Depends(so_admin), conn=Depends(get_conn)):
+    return tela_exportar(request, u, "/admin/exportar/arquivo", prefiltro=prefiltro, conn=conn)
 
 
 @router.get("/admin/exportar/arquivo")

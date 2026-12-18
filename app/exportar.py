@@ -2,6 +2,7 @@
 
 No Excel, "expedida" = nota de carregamento que o motorista já assinou (data = assinado_em).
 Nota bipada em carregamento ainda não assinado sai como Em Cross.
+FORNECEDOR e CNPJ = destinatário da nota (quem recebe), não o emitente.
 """
 import sqlite3
 from datetime import date, datetime
@@ -11,6 +12,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Font
 
 from app.erros import ErroNegocio
+from app.formatos import cnpj
 from app.relogio import de_iso
 
 SITUACOES = ("CROSS", "EXPEDIDAS", "AMBAS")
@@ -35,7 +37,7 @@ def linhas(conn: sqlite3.Connection, de: date, ate: date, situacao: str, hoje: d
     if de > ate:
         raise ErroNegocio("A data inicial não pode ser depois da final.")
     rows = conn.execute(
-        "SELECT n.numero, n.entrada_em, n.valor_total, n.emit_cnpj, n.emit_nome, n.chave,"
+        "SELECT n.numero, n.entrada_em, n.valor_total, n.dest_nome, n.dest_doc, n.chave,"
         f" CASE WHEN {_EXPEDIDA_SQL} THEN c.assinado_em END AS expedida_em, i.codigo, i.quantidade"
         " FROM notas n LEFT JOIN carregamentos c ON c.id = n.carregamento_id"
         " LEFT JOIN itens i ON i.nota_id = n.id"
@@ -48,11 +50,21 @@ def linhas(conn: sqlite3.Connection, de: date, ate: date, situacao: str, hoje: d
         expedicao = de_iso(r["expedida_em"]).date() if r["expedida_em"] else None
         out.append({
             "entrada": entrada, "expedicao": expedicao, "dias": ((expedicao or hoje) - entrada).days,
-            "nf": r["numero"], "descricao": r["codigo"], "valor": r["valor_total"], "cnpj": r["emit_cnpj"] or "",
-            "fornecedor": r["emit_nome"] or "", "qtde": r["quantidade"],
+            "nf": r["numero"], "descricao": r["codigo"], "valor": r["valor_total"], "cnpj": r["dest_doc"] or "",
+            "fornecedor": r["dest_nome"] or cnpj(r["dest_doc"]), "qtde": r["quantidade"],
             "status": EXPEDIDA if expedicao else EM_CROSS, "chave": r["chave"],
         })
     return out
+
+
+def entrada_mais_antiga_em_cross(conn: sqlite3.Connection) -> date | None:
+    """Data de entrada da nota mais antiga que ainda está Em Cross (pré-filtro da tela)."""
+    r = conn.execute(
+        "SELECT MIN(substr(n.entrada_em, 1, 10)) FROM notas n"
+        " LEFT JOIN carregamentos c ON c.id = n.carregamento_id"
+        f" WHERE NOT COALESCE({_EXPEDIDA_SQL}, 0)"
+    ).fetchone()[0]
+    return date.fromisoformat(r) if r else None
 
 
 def gerar_xlsx(linhas: list[dict]) -> bytes:

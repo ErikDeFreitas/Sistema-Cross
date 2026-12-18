@@ -51,6 +51,14 @@ XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
 
 def tela_exportar(request, u, acao: str, de: str = "", ate: str = "", situacao: str = "AMBAS", **ctx):
     hoje = date.today()
+    if ctx.pop("prefiltro", "") == "cross":
+        mais_antiga = X.entrada_mais_antiga_em_cross(ctx.pop("conn"))
+        if mais_antiga is None:
+            ctx["erro"] = "Nenhuma embalagem em Cross no momento."
+        else:
+            de, ate, situacao = mais_antiga.isoformat(), hoje.isoformat(), "CROSS"
+            ctx["ok"] = f"Pré-filtro: embalagens em Cross desde {mais_antiga:%d/%m/%Y} (nota mais antiga) até hoje."
+    ctx.pop("conn", None)
     if not de:
         de = hoje.replace(day=1).isoformat()
     if not ate:
@@ -77,8 +85,8 @@ def baixar_excel(request, u, conn, acao: str, de: str, ate: str, situacao: str):
 
 
 @router.get("/lancar/exportar")
-def exportar(request: Request, u=Depends(exigir("LANCAR"))):
-    return tela_exportar(request, u, "/lancar/exportar/arquivo")
+def exportar(request: Request, prefiltro: str = "", u=Depends(exigir("LANCAR")), conn=Depends(get_conn)):
+    return tela_exportar(request, u, "/lancar/exportar/arquivo", prefiltro=prefiltro, conn=conn)
 
 
 @router.get("/lancar/exportar/arquivo")

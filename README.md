@@ -171,6 +171,10 @@ Admin → **Exportar** (ou Lançar → **Exportar Excel**) → escolha **De**, *
 Nota bipada em carregamento que o motorista ainda não assinou sai como **Em Cross** (o caminhão não saiu).
 Notas excluídas não aparecem. Sem nenhuma nota no período, a tela avisa em vez de baixar arquivo vazio.
 
+As colunas **FORNECEDOR** e **CNPJ** trazem o **destinatário** da nota (quem recebe), não o emitente.
+O botão **Tudo em Cross** preenche o filtro sozinho: De = entrada da nota mais antiga ainda em Cross,
+Até = hoje, Situação = Em Cross. Depois é só clicar em **Baixar Excel**.
+
 ---
 
 ## 4. Servidor: instalar, iniciar, parar, conferir

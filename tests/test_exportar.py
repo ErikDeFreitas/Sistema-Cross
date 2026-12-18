@@ -105,14 +105,14 @@ def test_periodo_invertido_ou_situacao_invalida_recusa(conn):
 
 
 def test_xlsx_guarda_chave_e_cnpj_como_texto(conn, armazem, ids):
-    ch = entrar(conn, armazem, ids, 1, cnpj_emit="01222333000181", nome_emit="EMBALAGENS ÇÃO ✓")
+    ch = entrar(conn, armazem, ids, 1, nome_emit="VOLKSWAGEN", nome_dest="EMBALAGENS ÇÃO ✓", dest_cpf="01234567890")
     wb = openpyxl.load_workbook(BytesIO(X.gerar_xlsx(X.linhas(conn, date(2026, 8, 1), date(2026, 8, 1), "CROSS", HOJE))))
     assert wb.sheetnames == ["Planilha 3"]
     ws = wb["Planilha 3"]
     assert [c.value for c in ws[1]] == CABECALHO
     linha = {CABECALHO[i]: c.value for i, c in enumerate(ws[2])}
     assert linha["CHAVE"] == ch and isinstance(linha["CHAVE"], str) and len(ch) == 44
-    assert linha["CNPJ"] == "01222333000181"
+    assert linha["CNPJ"] == "01234567890"
     assert isinstance(linha["DATA ENTRADA"], datetime) and linha["DATA EXPEDIÇÃO"] is None
     assert linha["FORNECEDOR"] == "EMBALAGENS ÇÃO ✓" and linha["STATUS"] == "EM CROSS 🚨"
     assert ws.freeze_panes == "A2" and ws.auto_filter.ref == "A1:K2"
@@ -152,3 +152,25 @@ def test_lancar_tambem_exporta(web):
     assert lan.get("/admin/exportar").status_code == 403
     assert web.login("EXPEDICAO").get("/lancar/exportar").status_code == 403
     assert "Exportar Excel" in lan.get("/lancar").text
+
+
+def test_entrada_mais_antiga_em_cross(conn, armazem, ids):
+    assert X.entrada_mais_antiga_em_cross(conn) is None
+    ch = entrar(conn, armazem, ids, 1, datetime(2026, 7, 20, 9))
+    entrar(conn, armazem, ids, 2, datetime(2026, 7, 25, 9))
+    assert X.entrada_mais_antiga_em_cross(conn) == date(2026, 7, 20)
+    assinar(conn, armazem, ids, carregar(conn, ids, [ch]))
+    assert X.entrada_mais_antiga_em_cross(conn) == date(2026, 7, 25)
+
+
+def test_tela_prefiltro_tudo_em_cross(web):
+    lan = web.login("LANCAR")
+    assert "Nenhuma embalagem em Cross no momento." in lan.get("/lancar/exportar?prefiltro=cross").text
+    entrar(web.conn, web.app.state.armazem, web.ids, 1, datetime(2026, 7, 20, 9))
+    hoje = date.today()
+    for cliente, url in ((lan, "/lancar/exportar"), (web.login("ADMIN"), "/admin/exportar")):
+        tela = cliente.get(url).text
+        assert f'href="{url}?prefiltro=cross"' in tela
+        tela = cliente.get(f"{url}?prefiltro=cross").text
+        assert 'name="de" value="2026-07-20"' in tela and f'name="ate" value="{hoje.isoformat()}"' in tela
+        assert '<option value="CROSS" selected>' in tela and "desde 20/07/2026" in tela

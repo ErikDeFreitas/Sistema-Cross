@@ -5,6 +5,7 @@
 {% if acao.startswith("/admin") %}{% include "_admin_abas.html" %}{% else %}{% include "_lancar_abas.html" %}{% endif %}
 <h1>Exportar Excel (Planilha 3)</h1>
 {% if erro %}<div class="aviso erro">{{ erro }}</div>{% endif %}
+{% if ok %}<div class="aviso ok">{{ ok }}</div>{% endif %}
 <form method="get" action="{{ acao }}" class="card">
   <div class="campos">
     <label>De <input type="date" name="de" value="{{ de }}" required></label>
@@ -15,6 +16,8 @@
       </select>
     </label>
     <button class="btn primario">Baixar Excel</button>
+    <a class="btn" href="{{ acao.rsplit('/', 1)[0] }}?prefiltro=cross"
+       title="Preenche De com a entrada da nota mais antiga ainda em Cross, Até com hoje e Situação Em Cross">Tudo em Cross</a>
   </div>
   <p class="muted">Em Cross: pela data de entrada. Expedidas: pela data em que o motorista assinou.
     Ambas: o que entrou ou saiu no período. Uma linha por item da nota.</p>

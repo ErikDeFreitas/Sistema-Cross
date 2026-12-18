@@ -11,23 +11,20 @@ Rules:
 
 ## Trabalho pendente
 
-Estado em 15/12/2026, versão v0.4.1 salva (tag `v0.4.1`). Inclui tudo da v0.4.0 (Admin principal,
-fornecedores, Exportar Excel "Planilha 3", Destinatário e ordenação em Notas no Cross) e: perfil Lançar
-também exporta o Excel (aba Lançar > Exportar Excel, `/lancar/exportar`) e cores no Status dos carregamentos.
+Estado em 18/12/2026, versão v0.4.2 salva (tag `v0.4.2`). Inclui tudo da v0.4.1 e: trava de porta exclusiva
+(`abrir_porta`, SO_EXCLUSIVEADDRUSE), um supervisor por máquina (`supervisor.trava` em dados\logs),
+encerramento suave na atualização (`EncerramentoSuave`, até 20 s), Excel com FORNECEDOR e CNPJ do
+**destinatário** (antes era o emitente) e botão "Tudo em Cross" na exportação (`?prefiltro=cross`: De = entrada
+da nota mais antiga ainda em Cross, Até = hoje, Situação = Em Cross).
 
-1. **Release v0.4.1 publicada** no GitHub em 15/12/2026 (exe + .sha256 conferidos).
-   Depois dela, salvo em 15/12/2026 **sem Release** (VERSAO ainda 0.4.1): trava de porta exclusiva
-   (`abrir_porta`, SO_EXCLUSIVEADDRUSE: um segundo sistema na mesma porta não sobe; antes o uvicorn usava
-   SO_REUSEADDR e no Windows dois servidores dividiam a 8000), um supervisor por máquina
-   (`supervisor.trava` em dados\logs) e encerramento suave na atualização (`EncerramentoSuave`: termina
-   acessos em andamento, até 20 s). Próximo passo: lançar como v0.4.2 quando o usuário pedir; a troca
-   0.4.1 -> 0.4.2 ainda usa o encerramento brusco da 0.4.1 (fazer fora do horário de carregamento).
+1. **Release v0.4.2** no GitHub em 18/12/2026 (exe + .sha256). A troca 0.4.1 -> 0.4.2 ainda usa o
+   encerramento brusco da 0.4.1 (atualizar fora do horário de carregamento); da 0.4.2 em diante é suave.
    Suspeita aberta: no servidor da empresa pode ter sobrado uma cópia 0.4.0 rodando junto (novidades da 0.4.1
    não apareciam); conferir com `Get-CimInstance Win32_Process` + `netstat` e encerrar a sobra.
 2. **Na máquina da empresa:** depois de atualizar, rodar `SistemaCross.exe instalar` de novo como administrador,
    para trocar os backups das 12h/19h pelo das 02:00. Se ainda não está instalada: mover a pasta para
    `C:\SistemaCross` e rodar `instalar`. Na primeira subida da 0.4.0 os fornecedores já usados viram cadastro.
-3. Ideias deixadas para depois: mostrar Destinatário também em "Buscar nota" e no Excel (hoje é o emitente);
+3. Ideias deixadas para depois: mostrar Destinatário também em "Buscar nota" (o Excel já usa o destinatário);
    botão "Reiniciar sistema" em Admin > Atualização.
    Atualização automática foi descartada: o Admin clica em Atualizar.
 
